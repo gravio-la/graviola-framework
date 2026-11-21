@@ -91,9 +91,11 @@ const propertiesToSPARQLSelectPatterns = (
   const emitWhere = (clause: string, required: boolean) => {
     const trimmed = clause.trim();
     if (!trimmed) return;
-    if (level === 0 && phase === "page-outer" && required) {
-      return;
-    }
+    // page-outer, required: the subquery already restricted ?entity by this
+    // pattern, but it projects ?entity only. Repeat the pattern so its
+    // variables are bound for the SAMPLE/COUNT aggregates and ORDER BY of
+    // the outer query (else e.g. ?name_single stays empty). With ?entity bound
+    // this is a cheap join.
     if (
       level === 0 &&
       phase === "page-outer" &&

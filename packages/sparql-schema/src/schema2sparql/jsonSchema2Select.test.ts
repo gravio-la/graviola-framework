@@ -124,4 +124,23 @@ describe("make select query", () => {
     expect(query).toContain("LIMIT 10");
     expect(query).toContain("GROUP BY ?entity");
   });
+
+  test("paginated list binds required properties in the outer query too", () => {
+    const query = jsonSchema2Select(
+      schema,
+      "http://example.com/person",
+      [],
+      ["name", "knows"],
+      { limit: 10, offset: 0 },
+    );
+    // the subquery projects ?entity only; ?name must be bound outside it,
+    // or SAMPLE(?name) AS ?name_single is always empty
+    expect(query).toContain("(SAMPLE(?name) AS ?name_single)");
+    // everything after the closing brace of the paged subquery
+    const outerBody = query.slice(
+      query.indexOf("}", query.indexOf("LIMIT 10")) + 1,
+    );
+    expect(outerBody).toContain("?entity :name ?name .");
+    expect(outerBody).not.toContain("OPTIONAL { ?entity :name ?name . }");
+  });
 });
