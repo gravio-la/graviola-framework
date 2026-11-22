@@ -1,5 +1,13 @@
 # @graviola/jsonld-utils
 
+## 1.6.8
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-graph-traversal@1.8.2
+
 ## 1.6.7
 
 ### Patch Changes

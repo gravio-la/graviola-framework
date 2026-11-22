@@ -1,5 +1,26 @@
 # @graviola/edb-detail-renderer
 
+## 0.8.3
+
+### Patch Changes
+
+- Add responsive **list** and **table** presentation to `SemanticTable` (`viewMode`, `listBreakpointPx`, toolbar list/table toggle). Introduce `SemanticTableListView` with schema-driven list rows, quick filter (client-side when the page is fully loaded, otherwise server-side via store FTS / typed search / `filterMany`), and shared table callbacks. Export `flatResultToDocument`, list-item `hideItemActions`, and `TableAppConfig` view-mode settings. Storybook stories and structural-dispatch docs.
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-data-mapping@0.5.2
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-ui-utils@0.4.7
+
+## 0.8.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-state-hooks@1.8.4
+
 ## 0.8.1
 
 ### Patch Changes

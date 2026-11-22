@@ -55,11 +55,25 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Box } from "@mui/material";
 
 import { entityActionsToTableActions } from "./entityActionsAdapter";
+import { resolveShowCreateEntry } from "./resolveShowCreateEntry";
 import { resolveTableRowEntityActions } from "./resolveTableRowEntityActions";
 import { resolveInitialColumnVisibility } from "./semanticTableColumnVisibility";
+import { DisplayModeToggleButton } from "./DisplayModeToggleButton";
+import { SemanticTableListView } from "./SemanticTableListView";
 import { SemanticTableView } from "./SemanticTableView";
+import { fetchListSearchPage } from "./fetchListSearchPage";
+import {
+  resolveListSearchStrategy,
+  type ListSearchStrategy,
+} from "./resolveListSearchStrategy";
+import {
+  resolveTableViewSettings,
+  useResponsiveDisplayMode,
+} from "./resolveTableViewMode";
+import { useDebouncedValue } from "./useDebouncedValue";
 import type {
   SemanticTableCallbacks,
   SemanticTableProps,
@@ -87,7 +101,13 @@ export const SemanticTable = ({
   tableUiSchema,
   columnRegistry,
   jsonLdCell,
+  showCreateEntry,
+  viewMode: viewModeProp,
+  enableViewSwitch: enableViewSwitchProp,
+  listBreakpointPx: listBreakpointPxProp,
+  onDisplayModeChange,
 }: SemanticTableProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const effectiveTableUiSchema = useMemo(
     () => normalizeTableUiSchemaForRowShape(tableUiSchema, rowShape),
     [tableUiSchema, rowShape],
@@ -101,7 +121,30 @@ export const SemanticTable = ({
     schema,
     tableActionRegistry,
     entityActionRegistry,
+    table: tableAppConfig,
   } = useAdbContext() as any;
+
+  const callbackCreateOverridden =
+    callbacksProp !== undefined &&
+    Object.prototype.hasOwnProperty.call(callbacksProp, "onCreateEntry");
+
+  const showCreate = useMemo(
+    () =>
+      resolveShowCreateEntry({
+        typeName,
+        showCreateEntry,
+        tableConfig: tableAppConfig,
+        callbackCreateOverridden,
+        callbackCreateValue: callbacksProp?.onCreateEntry,
+      }),
+    [
+      typeName,
+      showCreateEntry,
+      tableAppConfig,
+      callbackCreateOverridden,
+      callbacksProp?.onCreateEntry,
+    ],
+  );
 
   const dispatchIntent = useDispatchIntent();
   const detailModal = useGraviolaModal(MODAL_ENTITY_DETAIL);
@@ -162,9 +205,37 @@ export const SemanticTable = ({
     pageSize: defaultLimit,
   });
 
+  const [listSearch, setListSearch] = useState("");
+  const debouncedListSearch = useDebouncedValue(listSearch, 300);
+
+  const listSearchStrategy = useMemo((): ListSearchStrategy => {
+    return resolveListSearchStrategy({
+      dataStore,
+      search: debouncedListSearch,
+      loadAllAtOnce,
+      manualPagination,
+      rowShape,
+    });
+  }, [
+    dataStore,
+    debouncedListSearch,
+    loadAllAtOnce,
+    manualPagination,
+    rowShape,
+  ]);
+
   const handlePaginationChange = useCallback((p: PaginationState) => {
     setPagination(p);
   }, []);
+
+  const handleListSearchChange = useCallback((value: string) => {
+    setListSearch(value);
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, []);
+
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, [debouncedListSearch]);
 
   const conf = useMemo(
     () => tableConfig?.[typeName] || tableConfig?.default,
@@ -276,9 +347,27 @@ export const SemanticTable = ({
       sorting,
       annotationScopes,
       loadAllAtOnce ? undefined : pagination,
+      debouncedListSearch,
+      listSearchStrategy,
     ],
     queryFn: async () => {
       const tn = typeIRIToTypeName(typeIRI);
+
+      if (dataStore && debouncedListSearch.trim()) {
+        const searchPage = await fetchListSearchPage(
+          dataStore,
+          typeName,
+          debouncedListSearch,
+          listSearchStrategy,
+          pagination,
+          loadAllAtOnce,
+          filterManyOptions,
+          upperLimit,
+        );
+        if (searchPage) {
+          return searchPage;
+        }
+      }
 
       if (rowShape === "jsonld" && dataStore.filterMany) {
         const documents = await dataStore.filterMany(tn, {
@@ -319,6 +408,16 @@ export const SemanticTable = ({
     }
     return (resultListData as any)?.results?.bindings ?? [];
   }, [resultListData]);
+
+  const effectiveListRowShape = useMemo((): "sparql-select" | "jsonld" => {
+    if ((resultListData as any)?.mode === "jsonld") {
+      return "jsonld";
+    }
+    return rowShape;
+  }, [resultListData, rowShape]);
+
+  const listSearchMode =
+    listSearchStrategy === "client" ? ("client" as const) : ("server" as const);
 
   const columnOrder = useMemo(() => {
     const ids = displayColumns.map((col) => col.id);
@@ -427,7 +526,9 @@ export const SemanticTable = ({
 
   const storeCallbacks = useMemo<SemanticTableCallbacks>(
     () => ({
-      onCreateEntry: () => editEntry(createEntityIRI(typeName)),
+      ...(showCreate
+        ? { onCreateEntry: () => editEntry(createEntityIRI(typeName)) }
+        : {}),
       onShowEntry: (id, _iri) => showEntry(id),
       onEditEntry: (id, _iri) => editEntry(id),
       onRemoveEntry: (id) => void handleRemove(id),
@@ -435,6 +536,7 @@ export const SemanticTable = ({
       onToggleLoadAll: handleToggleLoadAll,
     }),
     [
+      showCreate,
       editEntry,
       showEntry,
       createEntityIRI,
@@ -453,8 +555,23 @@ export const SemanticTable = ({
     [storeCallbacks, callbacksProp],
   );
 
-  const rowCount =
-    !loadAllAtOnce && countData != null ? countData : resultList.length;
+  const rowCount = useMemo(() => {
+    if (debouncedListSearch.trim()) {
+      const searchTotal = (
+        resultListData as { searchTotal?: number } | undefined
+      )?.searchTotal;
+      if (searchTotal != null) {
+        return searchTotal;
+      }
+    }
+    return !loadAllAtOnce && countData != null ? countData : resultList.length;
+  }, [
+    debouncedListSearch,
+    resultListData,
+    loadAllAtOnce,
+    countData,
+    resultList.length,
+  ]);
 
   const runtimeRegistry = useMemo<EntityActionEntry[]>(() => {
     const entries: EntityActionEntry[] = [
@@ -562,6 +679,51 @@ export const SemanticTable = ({
     return entityActionsToTableActions(resolved, { dispatchIntent });
   }, [runtimeRegistry, loadedSchema, buildEntityActionContext, dispatchIntent]);
 
+  const viewSettings = useMemo(
+    () =>
+      resolveTableViewSettings({
+        typeName,
+        viewMode: viewModeProp,
+        enableViewSwitch: enableViewSwitchProp,
+        listBreakpointPx: listBreakpointPxProp,
+        tableConfig: tableAppConfig,
+      }),
+    [
+      typeName,
+      viewModeProp,
+      enableViewSwitchProp,
+      listBreakpointPxProp,
+      tableAppConfig,
+    ],
+  );
+
+  const { effectiveMode, toggleDisplayMode } = useResponsiveDisplayMode({
+    containerRef,
+    listBreakpointPx: viewSettings.listBreakpointPx,
+    configuredMode: viewSettings.configuredMode,
+    onDisplayModeChange,
+  });
+
+  const viewSwitchAction = useMemo(() => {
+    if (!viewSettings.enableViewSwitch) {
+      return undefined;
+    }
+    if (viewSettings.configuredMode !== "auto") {
+      return undefined;
+    }
+    return (
+      <DisplayModeToggleButton
+        mode={effectiveMode}
+        onToggle={toggleDisplayMode}
+      />
+    );
+  }, [
+    viewSettings.enableViewSwitch,
+    viewSettings.configuredMode,
+    effectiveMode,
+    toggleDisplayMode,
+  ]);
+
   const jsonLdProviderValue = useMemo(
     () => ({
       ChipComponent: jsonLdCell?.ChipComponent,
@@ -580,6 +742,32 @@ export const SemanticTable = ({
       typeIRIToTypeName,
       locale,
     ],
+  );
+
+  const listView = (
+    <SemanticTableListView
+      typeName={typeName}
+      typeIRI={typeIRI}
+      layout={layout}
+      data={resultList}
+      rowShape={effectiveListRowShape}
+      rowCount={rowCount}
+      isLoading={isLoading}
+      isActionPending={aboutToRemove}
+      pagination={pagination}
+      onPaginationChange={handlePaginationChange}
+      manualPagination={manualPagination}
+      callbacks={mergedCallbacks}
+      resolveRowActions={resolveRowActions}
+      locale={locale}
+      toolbarDisplay={toolbarDisplay}
+      density={density}
+      width={width}
+      viewSwitchAction={viewSwitchAction}
+      listSearch={listSearch}
+      onListSearchChange={handleListSearchChange}
+      listSearchMode={listSearchMode}
+    />
   );
 
   const tableView = (
@@ -614,16 +802,40 @@ export const SemanticTable = ({
       enableRowSelection={enableRowSelection}
       density={density}
       width={width}
+      viewSwitchAction={viewSwitchAction}
     />
+  );
+
+  const body = effectiveMode === "list" ? listView : tableView;
+
+  const shell = (
+    <Box
+      ref={containerRef}
+      sx={{
+        ...(layout === "embedded"
+          ? { position: "relative", width: "100%" }
+          : {
+              flex: 1,
+              height: "100%",
+              minHeight: 0,
+              overflow: "hidden",
+              position: "relative",
+              display: "flex",
+              flexDirection: "column",
+            }),
+      }}
+    >
+      {body}
+    </Box>
   );
 
   if (rowShape === "jsonld") {
     return (
       <JsonLdTableProvider value={jsonLdProviderValue}>
-        {tableView}
+        {shell}
       </JsonLdTableProvider>
     );
   }
 
-  return tableView;
+  return shell;
 };

@@ -1,5 +1,20 @@
 # @slub/sparql-schema
 
+## 1.8.3
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-graph-traversal@1.8.2
+  - @graviola/jsonld-utils@1.6.8
+
+## 1.8.2
+
+### Patch Changes
+
+- 8b4b0ae: Paged list queries (`jsonSchema2Select` with `limit`/`offset`) bind required properties in the outer query again. The type-first subquery projects `?entity` only, so required columns such as a type's `name` came back empty (`SAMPLE(?name) AS ?name_single` unbound) and could not be sorted — e.g. the name column of `SemanticTable` stayed blank for every type whose label field is required.
+
 ## 1.8.1
 
 ### Patch Changes

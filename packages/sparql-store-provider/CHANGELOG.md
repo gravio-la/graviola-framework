@@ -1,5 +1,22 @@
 # @graviola/sparql-store-provider
 
+## 7.0.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/remote-query-implementations@1.5.2
+  - @graviola/sparql-db-impl@1.9.4
+  - @graviola/edb-state-hooks@1.8.5
+
+## 7.0.4
+
+### Patch Changes
+
+- @graviola/sparql-db-impl@1.9.3
+- @graviola/edb-state-hooks@1.8.4
+
 ## 7.0.3
 
 ### Patch Changes

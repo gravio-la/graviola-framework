@@ -1,5 +1,26 @@
 # @graviola/entity-embed
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-table-components@2.3.0
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-advanced-components@1.7.10
+  - @graviola/semantic-views@0.2.5
+  - @graviola/edb-state-hooks@1.8.5
+
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-table-components@2.2.1
+  - @graviola/edb-advanced-components@1.7.9
+  - @graviola/semantic-views@0.2.4
+  - @graviola/edb-state-hooks@1.8.4
+
 ## 0.2.1
 
 ### Patch Changes

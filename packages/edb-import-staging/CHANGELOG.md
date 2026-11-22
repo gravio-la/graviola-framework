@@ -1,5 +1,20 @@
 # @graviola/edb-import-staging
 
+## 0.3.4
+
+### Patch Changes
+
+- @graviola/edb-data-mapping@0.5.2
+- @graviola/edb-graph-traversal@1.8.2
+- @graviola/jsonld-utils@1.6.8
+- @graviola/data-mapping-hooks@1.3.10
+
+## 0.3.3
+
+### Patch Changes
+
+- @graviola/data-mapping-hooks@1.3.9
+
 ## 0.3.2
 
 ### Patch Changes

@@ -204,7 +204,15 @@ export type GlobalAppConfig<DeclarativeMappingType> = GlobalSemanticConfig & {
    * and the model does not set `dropdown` explicitly. Falls back to "dropdown".
    */
   relationalInputDefault?: RelationalInputMode;
+  /** Semantic table toolbar defaults (create visibility, per-type overrides). */
+  table?: import("./tableConfig").TableAppConfig;
 };
+
+export type {
+  TableAppConfig,
+  SemanticTableDisplayMode,
+  SemanticTableViewMode,
+} from "./tableConfig";
 
 export type EditEntityModalProps = {
   typeIRI: string | undefined;

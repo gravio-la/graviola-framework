@@ -1,5 +1,23 @@
 # @graviola/datastore-tests
 
+## 0.1.10
+
+### Patch Changes
+
+- @graviola/json-schema-prisma-utils@1.4.7
+- @graviola/prisma-db-impl@1.7.8
+- @graviola/remote-query-implementations@1.5.2
+- @graviola/rest-store-server@0.3.2
+- @graviola/sparql-db-impl@1.9.4
+- @graviola/rest-store-client@0.4.2
+- @graviola/rest-server-hono@0.1.3
+
+## 0.1.9
+
+### Patch Changes
+
+- @graviola/sparql-db-impl@1.9.3
+
 ## 0.1.8
 
 ### Patch Changes

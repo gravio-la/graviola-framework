@@ -1,5 +1,11 @@
 # @slub/edb-core-utils
 
+## 1.7.2
+
+### Patch Changes
+
+- Add responsive **list** and **table** presentation to `SemanticTable` (`viewMode`, `listBreakpointPx`, toolbar list/table toggle). Introduce `SemanticTableListView` with schema-driven list rows, quick filter (client-side when the page is fully loaded, otherwise server-side via store FTS / typed search / `filterMany`), and shared table callbacks. Export `flatResultToDocument`, list-item `hideItemActions`, and `TableAppConfig` view-mode settings. Storybook stories and structural-dispatch docs.
+
 ## 1.7.1
 
 ### Patch Changes

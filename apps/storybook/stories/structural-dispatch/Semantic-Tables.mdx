@@ -43,9 +43,32 @@ See `packages/table-renderer-sparql-select/src/cellConfigRegistry.tsx`.
 
 <Canvas of={TableStories.SemanticTableViewStatic} />
 
+## Responsive table + list
+
+`SemanticTable` defaults to **`viewMode="auto"`**: container width below `listBreakpointPx` (default **640**) uses an uncluttered **list** (`SemanticTableListView` + `SemanticListItemNoOps`); wider containers use **Material React Table**. A subtle toolbar **list/table** icon toggles the mode for the session; crossing the breakpoint clears a manual override so auto behavior resumes.
+
+App defaults live on `AdbProvider.table` (`viewMode`, `viewModeByType`, `enableViewSwitch`, `listBreakpointPx`). Per-instance props on `SemanticTable` override the provider.
+
+<Canvas of={TableStories.SemanticTableListViewNarrow} />
+
+## List quick filter
+
+The list toolbar exposes the same **quick filter** affordance as the table. `SemanticTable` chooses **client** vs **server** automatically:
+
+| Situation | Behavior |
+| --------- | -------- |
+| `loadAllAtOnce` or non–server-side pagination | Filter the rows already in memory (`listSearchMode="client"`). |
+| Paginated store + non-empty debounced search | Refetch via store capabilities: `searchDocuments` (FTS) → `findEntityByTypeName` + `filterMany` → `filterMany({ searchString })` / `list({ search })`. |
+
+<Canvas of={TableStories.SemanticTableListViewClientQuickFilter} />
+
+Server mode keeps the text field controlled by the parent query layer (no second pass over rows in the list):
+
+<Canvas of={TableStories.SemanticTableListViewServerQuickFilter} />
+
 ## Live CRUD table
 
-Use `SemanticTable` with `withLocalOxigraph` or `withGraviolaProvider` and a populated schema + store — see testapp `GenericListPage`.
+Use `SemanticTable` with `withLocalOxigraph` or `withGraviolaProvider` and a populated schema + store — see testapp `GenericListPage`. Narrow the viewport or shrink the pane to see the list layout; use the toolbar icon to switch modes.
 
 ## Related
 

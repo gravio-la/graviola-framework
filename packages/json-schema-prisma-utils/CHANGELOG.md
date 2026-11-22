@@ -1,5 +1,12 @@
 # @slub/json-schema-prisma-utils
 
+## 1.4.7
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+
 ## 1.4.6
 
 ### Patch Changes

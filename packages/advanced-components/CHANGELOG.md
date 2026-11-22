@@ -1,5 +1,36 @@
 # @graviola/edb-advanced-components
 
+## 1.7.10
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-data-mapping@0.5.2
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/semantic-views@0.2.5
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-ui-utils@0.4.7
+  - @graviola/data-mapping-hooks@1.3.10
+  - @graviola/edb-import-staging@0.3.4
+  - @graviola/edb-wikidata-utils@1.2.15
+  - @graviola/edb-basic-components@1.6.3
+
+## 1.7.9
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-wikidata-utils@1.2.14
+  - @graviola/data-mapping-hooks@1.3.9
+  - @graviola/semantic-views@0.2.4
+  - @graviola/edb-state-hooks@1.8.4
+  - @graviola/edb-basic-components@1.6.2
+  - @graviola/edb-import-staging@0.3.3
+
 ## 1.7.8
 
 ### Patch Changes

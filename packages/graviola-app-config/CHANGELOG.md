@@ -1,5 +1,39 @@
 # @graviola/graviola-app-config
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/edb-detail-renderer@0.8.3
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-advanced-components@1.7.10
+  - @graviola/edb-basic-renderer@4.2.9
+  - @graviola/linked-markdown-renderer@0.2.4
+  - @graviola/semantic-json-form@1.6.10
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-ui-utils@0.4.7
+  - @graviola/entity-finder@1.5.10
+  - @graviola/edb-debug-utils@1.4.10
+
+## 0.2.1
+
+### Patch Changes
+
+- Semantic table toolbar: optional create action via `SemanticTable.showCreateEntry` or `GraviolaAppProvider` / `AdbProvider.table` (`showCreate`, `showCreateByType`). Create is an icon button like export and sync. Create, export, and sync overflow into a vertical more menu on narrow widths.
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-advanced-components@1.7.9
+  - @graviola/edb-detail-renderer@0.8.2
+  - @graviola/entity-finder@1.5.9
+  - @graviola/semantic-json-form@1.6.9
+  - @graviola/edb-state-hooks@1.8.4
+  - @graviola/linked-markdown-renderer@0.2.3
+  - @graviola/edb-debug-utils@1.4.9
+  - @graviola/edb-basic-renderer@4.2.8
+
 ## 0.2.0
 
 ### Minor Changes

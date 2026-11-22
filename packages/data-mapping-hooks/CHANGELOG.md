@@ -1,5 +1,18 @@
 # @graviola/data-mapping-hooks
 
+## 1.3.10
+
+### Patch Changes
+
+- @graviola/edb-data-mapping@0.5.2
+- @graviola/edb-state-hooks@1.8.5
+
+## 1.3.9
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+
 ## 1.3.8
 
 ### Patch Changes

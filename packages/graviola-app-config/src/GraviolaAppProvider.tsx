@@ -141,6 +141,8 @@ export type GraviolaAppProviderProps = {
    * (and from there to `initSPARQLStore`). Unset keeps the "default" flavour.
    */
   sparqlFlavour?: import("@graviola/edb-core-types").SPARQLFlavour;
+  /** Semantic table defaults (e.g. create button visibility). Forwarded to `AdbProvider.table`. */
+  table?: import("@graviola/semantic-jsonform-types").TableAppConfig;
 };
 
 /**
@@ -170,6 +172,7 @@ export const GraviolaAppProvider: FC<GraviolaAppProviderProps> = ({
   defaultViewDensity,
   relationalInputDefault,
   sparqlFlavour,
+  table,
 }) => {
   const {
     baseIRI,
@@ -335,6 +338,7 @@ export const GraviolaAppProvider: FC<GraviolaAppProviderProps> = ({
         relationalInputDefault={relationalInputDefault}
         resolveThumbnailUrl={resolveThumbnailUrl}
         assetService={assetService}
+        table={table}
       >
         <GraviolaLoungeProviders
           intentHandlers={intentHandlers}

@@ -1,5 +1,20 @@
 # calc-worker
 
+## 0.1.5
+
+### Patch Changes
+
+- @graviola/rest-store-server@0.3.2
+- @graviola/sparql-db-impl@1.9.4
+- @graviola/store-factory@1.0.1
+
+## 0.1.4
+
+### Patch Changes
+
+- @graviola/sparql-db-impl@1.9.3
+- @graviola/store-factory@1.0.1
+
 ## 0.1.3
 
 ### Patch Changes

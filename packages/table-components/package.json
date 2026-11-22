@@ -1,6 +1,6 @@
 {
   "name": "@graviola/edb-table-components",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -61,6 +61,8 @@
     "@graviola/edb-detail-renderer": "workspace:*",
     "@graviola/edb-detail-renderer-core": "workspace:*",
     "@graviola/json-schema-utils": "workspace:*",
+    "@graviola/semantic-views": "workspace:*",
+    "@graviola/semantic-jsonform-types": "workspace:*",
     "export-to-csv": "^1.2.1",
     "next-i18next": "^15",
     "lodash-es": "catalog:",

@@ -1,5 +1,11 @@
 # @graviola/edb-maintenance-utils
 
+## 1.3.8
+
+### Patch Changes
+
+- @graviola/edb-graph-traversal@1.8.2
+
 ## 1.3.7
 
 ### Patch Changes

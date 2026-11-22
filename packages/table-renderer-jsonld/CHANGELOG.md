@@ -1,5 +1,26 @@
 # @graviola/edb-table-renderer-jsonld
 
+## 0.2.8
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/edb-detail-renderer@0.8.3
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-ui-utils@0.4.7
+  - @graviola/edb-basic-components@1.6.3
+
+## 0.2.7
+
+### Patch Changes
+
+- @graviola/edb-detail-renderer@0.8.2
+- @graviola/edb-state-hooks@1.8.4
+- @graviola/edb-basic-components@1.6.2
+
 ## 0.2.6
 
 ### Patch Changes

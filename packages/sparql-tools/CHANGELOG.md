@@ -1,5 +1,12 @@
 # @graviola/sparql-tools
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+
 ## 0.2.3
 
 ### Patch Changes

@@ -1,5 +1,22 @@
 # @graviola/edb-table-renderer-sparql-select
 
+## 0.1.11
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-data-mapping@0.5.2
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-basic-components@1.6.3
+
+## 0.1.10
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+- @graviola/edb-basic-components@1.6.2
+
 ## 0.1.9
 
 ### Patch Changes

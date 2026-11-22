@@ -14,6 +14,7 @@ import {
   PreviewAvatar,
   previewAvatarVisible,
 } from "../../preview/PreviewAvatar";
+import { useDetailRendererContext } from "../../context";
 import { useMotionAdapter } from "../../motion/MotionAdapter";
 import { useEntityOpenHandlers } from "../../entity-actions/useEntityOpenHandlers";
 import { motionScopeId, previewFromCtx } from "./previewFromCtx";
@@ -40,6 +41,9 @@ export function ListItemLayoutRenderer({
     [ctx.typeName, ctx.typeIRI, ctx.entityIRI],
   );
 
+  const { config } = useDetailRendererContext();
+  const hideItemActions = config.hideItemActions === true;
+
   const openHandlers = useEntityOpenHandlers({
     surface: "listItem",
     target: {
@@ -62,12 +66,14 @@ export function ListItemLayoutRenderer({
         disableGutters
         dense={isCondensed}
         sx={{
-          cursor: ctx.entityIRI ? "pointer" : undefined,
+          cursor: ctx.entityIRI && !hideItemActions ? "pointer" : undefined,
           py: isCondensed ? 0.25 : undefined,
         }}
-        onClick={ctx.entityIRI ? openHandlers.onClick : undefined}
-        onAuxClick={openHandlers.onAuxClick}
-        onContextMenu={openHandlers.onContextMenu}
+        onClick={
+          hideItemActions || !ctx.entityIRI ? undefined : openHandlers.onClick
+        }
+        onAuxClick={hideItemActions ? undefined : openHandlers.onAuxClick}
+        onContextMenu={hideItemActions ? undefined : openHandlers.onContextMenu}
       >
         {previewAvatarVisible(preview) ? (
           <ListItemAvatar sx={isCondensed ? { minWidth: 40 } : undefined}>
@@ -97,17 +103,19 @@ export function ListItemLayoutRenderer({
             ) : null
           }
         />
-        <Box onClick={(e) => e.stopPropagation()}>
-          <IconButton
-            size="small"
-            aria-label="actions"
-            onClick={openHandlers.onContextMenu}
-          >
-            <MoreVertIcon fontSize="small" />
-          </IconButton>
-        </Box>
+        {!hideItemActions ? (
+          <Box onClick={(e) => e.stopPropagation()}>
+            <IconButton
+              size="small"
+              aria-label="actions"
+              onClick={openHandlers.onContextMenu}
+            >
+              <MoreVertIcon fontSize="small" />
+            </IconButton>
+          </Box>
+        ) : null}
       </ListItem>
-      {openHandlers.contextMenu}
+      {!hideItemActions ? openHandlers.contextMenu : null}
     </>
   );
 }

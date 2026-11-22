@@ -1,5 +1,12 @@
 # @graviola/edb-secondary-sources
 
+## 0.1.3
+
+### Patch Changes
+
+- @graviola/edb-data-mapping@0.5.2
+- @graviola/data-acquisition@0.2.2
+
 ## 0.1.2
 
 ### Patch Changes

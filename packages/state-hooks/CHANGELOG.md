@@ -1,5 +1,23 @@
 # @graviola/edb-state-hooks
 
+## 1.8.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-data-mapping@0.5.2
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/edb-ui-utils@0.4.7
+
+## 1.8.4
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+
 ## 1.8.3
 
 ### Patch Changes

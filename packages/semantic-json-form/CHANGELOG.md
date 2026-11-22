@@ -1,5 +1,31 @@
 # @graviola/semantic-json-form
 
+## 1.6.10
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-advanced-components@1.7.10
+  - @graviola/edb-linked-data-renderer@7.0.5
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/entity-finder@1.5.10
+  - @graviola/edb-basic-components@1.6.3
+
+## 1.6.9
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-advanced-components@1.7.9
+  - @graviola/entity-finder@1.5.9
+  - @graviola/edb-linked-data-renderer@7.0.4
+  - @graviola/edb-state-hooks@1.8.4
+  - @graviola/edb-basic-components@1.6.2
+
 ## 1.6.8
 
 ### Patch Changes

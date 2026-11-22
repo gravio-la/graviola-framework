@@ -1,5 +1,21 @@
 # @graviola/edb-virtualized-components
 
+## 1.2.10
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/semantic-views@0.2.5
+  - @graviola/edb-state-hooks@1.8.5
+
+## 1.2.9
+
+### Patch Changes
+
+- @graviola/semantic-views@0.2.4
+- @graviola/edb-state-hooks@1.8.4
+
 ## 1.2.8
 
 ### Patch Changes

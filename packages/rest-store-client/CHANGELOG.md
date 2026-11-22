@@ -1,5 +1,11 @@
 # @graviola/rest-store-client
 
+## 0.4.2
+
+### Patch Changes
+
+- @graviola/edb-data-mapping@0.5.2
+
 ## 0.4.1
 
 ### Patch Changes

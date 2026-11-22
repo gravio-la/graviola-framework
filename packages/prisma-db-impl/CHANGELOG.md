@@ -1,5 +1,14 @@
 # @slub/prisma-db-impl
 
+## 1.7.8
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/json-schema-prisma-utils@1.4.7
+  - @graviola/jsonld-utils@1.6.8
+
 ## 1.7.7
 
 ### Patch Changes

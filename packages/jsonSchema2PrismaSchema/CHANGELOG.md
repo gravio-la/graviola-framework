@@ -1,5 +1,11 @@
 # @graviola/json-schema2prisma-schema
 
+## 0.3.7
+
+### Patch Changes
+
+- @graviola/json-schema-prisma-utils@1.4.7
+
 ## 0.3.6
 
 ### Patch Changes

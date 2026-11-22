@@ -1,5 +1,25 @@
 # @graviola/semantic-views
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/edb-detail-renderer@0.8.3
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-state-hooks@1.8.5
+
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-detail-renderer@0.8.2
+  - @graviola/edb-state-hooks@1.8.4
+
 ## 0.2.3
 
 ### Patch Changes

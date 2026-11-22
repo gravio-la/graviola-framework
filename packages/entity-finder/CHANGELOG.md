@@ -1,5 +1,21 @@
 # @graviola/entity-finder
 
+## 1.5.10
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.5
+- @graviola/data-mapping-hooks@1.3.10
+- @graviola/edb-basic-components@1.6.3
+
+## 1.5.9
+
+### Patch Changes
+
+- @graviola/data-mapping-hooks@1.3.9
+- @graviola/edb-state-hooks@1.8.4
+- @graviola/edb-basic-components@1.6.2
+
 ## 1.5.8
 
 ### Patch Changes

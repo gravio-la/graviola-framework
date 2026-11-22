@@ -1,5 +1,17 @@
 # @graviola/edb-basic-components
 
+## 1.6.3
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.5
+
+## 1.6.2
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+
 ## 1.6.1
 
 ### Patch Changes

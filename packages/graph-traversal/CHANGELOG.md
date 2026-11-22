@@ -1,5 +1,12 @@
 # @slub/edb-graph-traversal
 
+## 1.8.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+
 ## 1.8.1
 
 ### Patch Changes

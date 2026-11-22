@@ -1,5 +1,38 @@
 # @graviola/edb-table-components
 
+## 2.3.0
+
+### Minor Changes
+
+- Add responsive **list** and **table** presentation to `SemanticTable` (`viewMode`, `listBreakpointPx`, toolbar list/table toggle). Introduce `SemanticTableListView` with schema-driven list rows, quick filter (client-side when the page is fully loaded, otherwise server-side via store FTS / typed search / `filterMany`), and shared table callbacks. Export `flatResultToDocument`, list-item `hideItemActions`, and `TableAppConfig` view-mode settings. Storybook stories and structural-dispatch docs.
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-detail-renderer-core@0.6.2
+  - @graviola/edb-detail-renderer@0.8.3
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/semantic-views@0.2.5
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-table-renderer-jsonld@0.2.8
+  - @graviola/edb-table-renderer-sparql-select@0.1.11
+  - @graviola/edb-ui-utils@0.4.7
+  - @graviola/edb-basic-components@1.6.3
+
+## 2.2.1
+
+### Patch Changes
+
+- Semantic table toolbar: optional create action via `SemanticTable.showCreateEntry` or `GraviolaAppProvider` / `AdbProvider.table` (`showCreate`, `showCreateByType`). Create is an icon button like export and sync. Create, export, and sync overflow into a vertical more menu on narrow widths.
+- Updated dependencies
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-detail-renderer@0.8.2
+  - @graviola/edb-state-hooks@1.8.4
+  - @graviola/edb-table-renderer-jsonld@0.2.7
+  - @graviola/edb-basic-components@1.6.2
+  - @graviola/edb-table-renderer-sparql-select@0.1.10
+
 ## 2.2.0
 
 ### Minor Changes

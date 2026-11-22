@@ -1,5 +1,25 @@
 # @graviola/indexeddb-store-provider
 
+## 3.0.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-graph-traversal@1.8.2
+  - @graviola/sparql-db-impl@1.9.4
+  - @graviola/sparql-schema@1.8.3
+  - @graviola/edb-state-hooks@1.8.5
+
+## 3.0.4
+
+### Patch Changes
+
+- Updated dependencies [8b4b0ae]
+  - @graviola/sparql-schema@1.8.2
+  - @graviola/sparql-db-impl@1.9.3
+  - @graviola/edb-state-hooks@1.8.4
+
 ## 3.0.3
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @slub/remote-query-implementations
 
+## 1.5.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+
 ## 1.5.1
 
 ### Patch Changes

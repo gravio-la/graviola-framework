@@ -1,5 +1,12 @@
 # @graviola/rest-server-hono
 
+## 0.1.3
+
+### Patch Changes
+
+- @graviola/rest-store-server@0.3.2
+- @graviola/store-factory@1.0.1
+
 ## 0.1.2
 
 ### Patch Changes

@@ -1,3 +1,7 @@
+import type {
+  SemanticTableDisplayMode,
+  SemanticTableViewMode,
+} from "@graviola/semantic-jsonform-types";
 import type { ValueRendererEntry } from "@graviola/edb-detail-renderer-core";
 import type { JsonLdChipComponentProps } from "@graviola/edb-table-renderer-jsonld";
 import type { ColumnDefMatcher } from "@graviola/edb-table-renderer-sparql-select";
@@ -137,6 +141,40 @@ export type SemanticTableViewProps = {
   width?: SemanticTableWidth;
   /** Optional row click handler; receives the row original (document) data. */
   onRowClick?: (row: any) => void;
+  /** Injected next to MRT toolbar internal actions (view mode toggle). */
+  viewSwitchAction?: ReactNode;
+};
+
+export type { SemanticTableDisplayMode, SemanticTableViewMode };
+
+export type SemanticTableListViewProps = {
+  typeName: string;
+  layout?: SemanticTableLayout;
+  typeIRI?: string;
+  data: any[];
+  rowShape?: SemanticTableDataMode;
+  rowCount: number;
+  isLoading?: boolean;
+  isActionPending?: boolean;
+  pagination: PaginationState;
+  onPaginationChange: (p: PaginationState) => void;
+  manualPagination: boolean;
+  callbacks?: SemanticTableCallbacks;
+  rowActions?: TableAction[];
+  resolveRowActions?: (row: { id: string; original: unknown }) => TableAction[];
+  locale?: string;
+  toolbarDisplay?: SemanticTableToolbarDisplay;
+  density?: SemanticTableDensity;
+  width?: SemanticTableWidth;
+  onRowClick?: (row: any) => void;
+  viewSwitchAction?: ReactNode;
+  /** Primary column id/header for fallback rows when schema list items are unavailable. */
+  primaryColumnId?: string;
+  /** Quick-filter text (controlled from {@link SemanticTable}). */
+  listSearch?: string;
+  onListSearchChange?: (value: string) => void;
+  /** `client` filters loaded rows; `server` relies on parent refetch. */
+  listSearchMode?: "client" | "server";
 };
 
 export type SemanticTableDataMode = "sparql-select" | "jsonld";
@@ -183,4 +221,16 @@ export type SemanticTableProps = {
   density?: SemanticTableDensity;
   /** Horizontal sizing. Default `full-width`. */
   width?: SemanticTableWidth;
+  /**
+   * When set, controls whether the create toolbar action is shown.
+   * Overrides `AdbProvider.table` defaults; explicit `callbacks.onCreateEntry` still wins.
+   */
+  showCreateEntry?: boolean;
+  /** When set, controls table vs list layout (overrides `AdbProvider.table`). */
+  viewMode?: SemanticTableViewMode;
+  /** Show table/list toggle. Default true (or app `table.enableViewSwitch`). */
+  enableViewSwitch?: boolean;
+  /** Container width below which `viewMode="auto"` prefers list. */
+  listBreakpointPx?: number;
+  onDisplayModeChange?: (mode: SemanticTableDisplayMode) => void;
 };

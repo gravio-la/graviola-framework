@@ -1,5 +1,20 @@
 # @graviola/edb-basic-renderer
 
+## 4.2.9
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-ui-utils@0.4.7
+
+## 4.2.8
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+
 ## 4.2.7
 
 ### Patch Changes

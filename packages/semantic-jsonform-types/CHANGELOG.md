@@ -1,5 +1,19 @@
 # @graviola/semantic-jsonform-types
 
+## 1.5.4
+
+### Patch Changes
+
+- Add responsive **list** and **table** presentation to `SemanticTable` (`viewMode`, `listBreakpointPx`, toolbar list/table toggle). Introduce `SemanticTableListView` with schema-driven list rows, quick filter (client-side when the page is fully loaded, otherwise server-side via store FTS / typed search / `filterMany`), and shared table callbacks. Export `flatResultToDocument`, list-item `hideItemActions`, and `TableAppConfig` view-mode settings. Storybook stories and structural-dispatch docs.
+- Updated dependencies
+  - @graviola/edb-detail-renderer-core@0.6.2
+
+## 1.5.3
+
+### Patch Changes
+
+- Semantic table toolbar: optional create action via `SemanticTable.showCreateEntry` or `GraviolaAppProvider` / `AdbProvider.table` (`showCreate`, `showCreateByType`). Create is an icon button like export and sync. Create, export, and sync overflow into a vertical more menu on narrow widths.
+
 ## 1.5.2
 
 ### Patch Changes

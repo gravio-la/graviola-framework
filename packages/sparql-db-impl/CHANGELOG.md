@@ -1,5 +1,23 @@
 # @slub/sparql-db-impl
 
+## 1.9.4
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-core-utils@1.7.2
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/remote-query-implementations@1.5.2
+  - @graviola/sparql-schema@1.8.3
+  - @graviola/sparql-tools@0.2.4
+
+## 1.9.3
+
+### Patch Changes
+
+- Updated dependencies [8b4b0ae]
+  - @graviola/sparql-schema@1.8.2
+
 ## 1.9.2
 
 ### Patch Changes

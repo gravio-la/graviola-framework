@@ -267,6 +267,11 @@ export interface DetailViewConfig {
   /** @deprecated Use {@link entityActions}. */
   cardActions?: import("./actions/types").EntityActionsConfig;
   density?: ViewDensity;
+  /**
+   * When true, list rows omit built-in open/context-menu controls so a parent
+   * list container can own row click and a single action affordance.
+   */
+  hideItemActions?: boolean;
 }
 
 export interface EntityActionRendererProps {

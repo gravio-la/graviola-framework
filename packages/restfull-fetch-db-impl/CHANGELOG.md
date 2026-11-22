@@ -1,5 +1,11 @@
 # @slub/sparql-db-impl
 
+## 1.6.6
+
+### Patch Changes
+
+- @graviola/rest-store-client@0.4.2
+
 ## 1.6.5
 
 ### Patch Changes

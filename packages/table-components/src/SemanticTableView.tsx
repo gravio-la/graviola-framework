@@ -1,12 +1,4 @@
-import {
-  CloudDone,
-  CloudSync,
-  DeleteForever,
-  Edit,
-  FileDownload,
-  NoteAdd,
-  OpenInNew,
-} from "@mui/icons-material";
+import { DeleteForever, Edit, OpenInNew } from "@mui/icons-material";
 import {
   Backdrop,
   Box,
@@ -18,7 +10,6 @@ import {
   Skeleton,
   Tooltip,
 } from "@mui/material";
-import Button from "@mui/material/Button";
 import { ConfigOptions, download, generateCsv, mkConfig } from "export-to-csv";
 import {
   MaterialReactTable,
@@ -43,7 +34,7 @@ import {
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-import { ExportMenuButton } from "./ExportMenuButton";
+import { SemanticTableToolbarActions } from "./SemanticTableToolbarActions";
 import { resolveInitialColumnVisibility } from "./semanticTableColumnVisibility";
 import type { SemanticTableViewProps } from "./types";
 
@@ -98,6 +89,7 @@ export function SemanticTableView({
   density = "comfortable",
   width = "full-width",
   onRowClick,
+  viewSwitchAction,
 }: SemanticTableViewProps) {
   const {
     onShowEntry,
@@ -355,19 +347,25 @@ export function SemanticTableView({
             display: "flex",
             gap: "1rem",
             alignItems: "center",
-            flexWrap: "wrap",
+            flexWrap: "nowrap",
+            flex: "1 1 0",
+            width: "100%",
+            minWidth: 0,
+            maxWidth: "100%",
           }}
         >
-          {onCreateEntry ? (
-            <Button
-              variant="outlined"
-              color="primary"
-              startIcon={<NoteAdd />}
-              onClick={() => onCreateEntry()}
-            >
-              {t("create new", { item: t(typeName) })}
-            </Button>
-          ) : null}
+          <SemanticTableToolbarActions
+            typeName={typeName}
+            t={t}
+            onCreateEntry={onCreateEntry}
+            onToggleLoadAll={onToggleLoadAll}
+            loadAllAtOnce={loadAllAtOnce}
+            loadAllUpperLimit={loadAllUpperLimit}
+            table={table}
+            enableRowSelection={enableRowSelection}
+            onExportAll={handleExportData}
+            onExportRows={handleExportRows}
+          />
 
           {enableRowSelection && hasSelection && hasBulkActions ? (
             <>
@@ -410,49 +408,17 @@ export function SemanticTableView({
               ))}
             </>
           ) : null}
-
-          <ExportMenuButton>
-            <MenuItem onClick={handleExportData}>
-              <ListItemIcon>
-                <FileDownload />
-              </ListItemIcon>
-              {t("export all data")}
-            </MenuItem>
-            <MenuItem
-              disabled={table.getRowModel().rows.length === 0}
-              onClick={() => handleExportRows(table.getRowModel().rows)}
+          {viewSwitchAction ? (
+            <Box
+              sx={{
+                ml: "auto",
+                display: "flex",
+                alignItems: "center",
+                flexShrink: 0,
+              }}
             >
-              <ListItemIcon>
-                <FileDownload />
-              </ListItemIcon>
-              {t("export page only")}
-            </MenuItem>
-            <MenuItem
-              disabled={!enableRowSelection || !hasSelection}
-              onClick={() => handleExportRows(selectedRows)}
-            >
-              <ListItemIcon>
-                <FileDownload />
-              </ListItemIcon>
-              {t("export selected rows only")}
-            </MenuItem>
-          </ExportMenuButton>
-
-          {onToggleLoadAll ? (
-            <Tooltip
-              title={
-                t("load all data into client") +
-                ` (max ${loadAllUpperLimit} entries)`
-              }
-            >
-              <IconButton
-                onClick={() => onToggleLoadAll()}
-                color={loadAllAtOnce ? "success" : "default"}
-                aria-label={t("load all data into client")}
-              >
-                {loadAllAtOnce ? <CloudDone /> : <CloudSync />}
-              </IconButton>
-            </Tooltip>
+              {viewSwitchAction}
+            </Box>
           ) : null}
         </Box>
       );

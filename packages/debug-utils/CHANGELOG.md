@@ -1,5 +1,17 @@
 # @graviola/edb-debug-utils
 
+## 1.4.10
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.5
+
+## 1.4.9
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+
 ## 1.4.8
 
 ### Patch Changes

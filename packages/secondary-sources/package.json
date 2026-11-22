@@ -1,6 +1,6 @@
 {
   "name": "@graviola/edb-secondary-sources",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Secondary data source declarations, runtime, adapters, and import protocol",
   "type": "module",
   "main": "./dist/index.cjs",

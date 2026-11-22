@@ -1,5 +1,22 @@
 # @graviola/edb-import-demo-schema
 
+## 0.2.5
+
+### Patch Changes
+
+- @graviola/edb-data-mapping@0.5.2
+- @graviola/edb-state-hooks@1.8.5
+- @graviola/data-mapping-hooks@1.3.10
+- @graviola/edb-wikidata-utils@1.2.15
+
+## 0.2.4
+
+### Patch Changes
+
+- @graviola/edb-wikidata-utils@1.2.14
+- @graviola/data-mapping-hooks@1.3.9
+- @graviola/edb-state-hooks@1.8.4
+
 ## 0.2.3
 
 ### Patch Changes

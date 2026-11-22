@@ -1,5 +1,18 @@
 # @graviola/rest-store-provider
 
+## 1.4.10
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.5
+- @graviola/rest-store-client@0.4.2
+
+## 1.4.9
+
+### Patch Changes
+
+- @graviola/edb-state-hooks@1.8.4
+
 ## 1.4.8
 
 ### Patch Changes

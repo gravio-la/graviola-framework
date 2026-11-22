@@ -1,5 +1,55 @@
 # testapp
 
+## 0.0.25
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-table-components@2.3.0
+  - @graviola/edb-detail-renderer@0.8.3
+  - @graviola/semantic-jsonform-types@1.5.4
+  - @graviola/edb-advanced-components@1.7.10
+  - @graviola/edb-data-mapping@0.5.2
+  - @graviola/edb-linked-data-renderer@7.0.5
+  - @graviola/graviola-app-config@0.2.2
+  - @graviola/jsonld-utils@1.6.8
+  - @graviola/local-oxigraph-store-provider@7.0.5
+  - @graviola/semantic-json-form@1.6.10
+  - @graviola/semantic-views@0.2.5
+  - @graviola/sparql-store-provider@7.0.5
+  - @graviola/edb-state-hooks@1.8.5
+  - @graviola/edb-table-renderer-jsonld@0.2.8
+  - @graviola/edb-table-renderer-sparql-select@0.1.11
+  - @graviola/edb-ui-utils@0.4.7
+  - @graviola/rest-server-hono@0.1.3
+  - @graviola/store-factory@1.0.1
+  - @graviola/edb-basic-components@1.6.3
+  - @graviola/edb-debug-utils@1.4.10
+  - @graviola/rest-store-provider@1.4.10
+
+## 0.0.24
+
+### Patch Changes
+
+- Updated dependencies
+  - @graviola/edb-table-components@2.2.1
+  - @graviola/graviola-app-config@0.2.1
+  - @graviola/semantic-jsonform-types@1.5.3
+  - @graviola/edb-advanced-components@1.7.9
+  - @graviola/edb-detail-renderer@0.8.2
+  - @graviola/edb-linked-data-renderer@7.0.4
+  - @graviola/semantic-json-form@1.6.9
+  - @graviola/semantic-views@0.2.4
+  - @graviola/edb-state-hooks@1.8.4
+  - @graviola/local-oxigraph-store-provider@7.0.4
+  - @graviola/sparql-store-provider@7.0.4
+  - @graviola/store-factory@1.0.1
+  - @graviola/edb-table-renderer-jsonld@0.2.7
+  - @graviola/edb-basic-components@1.6.2
+  - @graviola/edb-debug-utils@1.4.9
+  - @graviola/rest-store-provider@1.4.9
+  - @graviola/edb-table-renderer-sparql-select@0.1.10
+
 ## 0.0.23
 
 ### Patch Changes
