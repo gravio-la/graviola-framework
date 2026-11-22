@@ -30,6 +30,7 @@ import {
   pathToString,
   singleValueColumnStub,
   titleOf,
+  primaryFieldValue,
   urlSuffix,
 } from "./tableRegistryHelper";
 
@@ -195,10 +196,10 @@ export const cellConfigRegistry: MuiTableColumnDefinitionRegistryEntry[] = [
         id,
         maxSize: 500,
         filterVariant: "select",
-        accessorFn: mkAccessor(`${labelPath}.value`, ""),
+        accessorFn: (row) => primaryFieldValue(row, labelPath) ?? "",
         Cell: ({ renderedCellValue, row }) => {
-          const description = row.original[descriptionPath]?.value;
-          const label = row.original[labelPath]?.value;
+          const description = primaryFieldValue(row.original, descriptionPath);
+          const label = primaryFieldValue(row.original, labelPath);
           const iri = row.original[iriPath]?.value;
           return (
             iri &&

@@ -20,6 +20,16 @@ export const mkAccessor =
     const raw = get(row, path, defaultValue || "");
     return fn ? fn(raw) : raw;
   };
+/**
+ * Value of a referenced entity's primary field in a flat SPARQL row.
+ * sparql-schema projects it as `<path>_pri` (e.g. `species_label_pri`, renamed
+ * from `species_label` so strict engines like Jena accept the query); rows from
+ * older queries still carry `<path>`.
+ */
+export const primaryFieldValue = (
+  row: Record<string, { value?: string } | undefined> | undefined,
+  path: string,
+): string | undefined => row?.[`${path}_pri`]?.value ?? row?.[path]?.value;
 export const urlSuffix = (uri: string) => {
   return uri.substring(
     (uri.includes("#") ? uri.lastIndexOf("#") : uri.lastIndexOf("/")) + 1,

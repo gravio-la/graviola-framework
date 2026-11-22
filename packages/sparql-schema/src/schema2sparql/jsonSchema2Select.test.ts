@@ -143,4 +143,42 @@ describe("make select query", () => {
     expect(outerBody).toContain("?entity :name ?name .");
     expect(outerBody).not.toContain("OPTIONAL { ?entity :name ?name . }");
   });
+
+  test("stub references (<Type>Stub) use the primary fields of <Type>", () => {
+    const stubSchema: JSONSchema7 = {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        category: { $ref: "#/definitions/CategoryStub" },
+        tags: { type: "array", items: { $ref: "#/definitions/TagStub" } },
+      },
+      definitions: {
+        CategoryStub: {
+          type: "object",
+          properties: { "@id": { type: "string" }, title: { type: "string" } },
+        },
+        TagStub: {
+          type: "object",
+          properties: { "@id": { type: "string" }, label: { type: "string" } },
+        },
+      },
+    };
+    const query = jsonSchema2Select(
+      stubSchema,
+      "http://example.com/item",
+      [],
+      undefined,
+      {
+        primaryFields: {
+          Category: { label: "title" },
+          Tag: { label: "label" },
+        },
+      } as any,
+    );
+    // single relation: label of the referenced entity for the table chip
+    expect(query).toContain("AS ?category_label_pri");
+    expect(query).toContain("?category :title ?category_label_all");
+    // array relation: grouped labels
+    expect(query).toContain("AS ?tags_label_group");
+  });
 });
