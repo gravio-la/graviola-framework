@@ -11,6 +11,7 @@ import {
 } from "@graviola/json-schema-utils";
 import { cleanJSONLD, defaultWalkerOptions } from "@graviola/jsonld-utils";
 import {
+  countEntityByClass,
   exists,
   findEntityByAuthorityIRI,
   findEntityByClass,
@@ -87,13 +88,21 @@ export type SPARQLDatastorePair = {
   abstractDatastore: AbstractDatastore;
 };
 
+type ListSearchPick = Pick<
+  StoreListQuery,
+  "search" | "insensitive" | "pagination"
+>;
+
 function toSearchPick(
   query?: StoreListQuery | QueryType | null,
-): Pick<QueryType, "search" | "insensitive"> | null {
-  if (!query?.search || query.search.length === 0) return null;
+): ListSearchPick | null {
+  const hasSearch = Boolean(query?.search && query.search.length > 0);
+  const hasPagination = Boolean(query?.pagination);
+  if (!hasSearch && !hasPagination) return null;
   return {
-    search: query.search,
-    insensitive: query.insensitive,
+    ...(hasSearch ? { search: query!.search } : {}),
+    insensitive: query?.insensitive,
+    ...(hasPagination ? { pagination: query!.pagination } : {}),
   };
 }
 
@@ -373,7 +382,7 @@ export function initSPARQLDatastorePair(
   const findDocumentsInner = async (
     typeName: string,
     limit?: number,
-    searchQuery?: Pick<QueryType, "search" | "insensitive"> | null,
+    searchQuery?: ListSearchPick | null,
     cb?: (document: any) => Promise<any>,
   ) => {
     const typeIRI = typeNameToTypeIRI(typeName);
@@ -381,6 +390,11 @@ export function initSPARQLDatastorePair(
       searchQuery?.search && searchQuery.search.length > 0
         ? searchQuery.search
         : null;
+    const pagination = searchQuery?.pagination;
+    const effectiveLimit = pagination?.pageSize ?? limit ?? defaultLimit;
+    const offset = pagination
+      ? pagination.pageIndex * pagination.pageSize
+      : undefined;
     const items = await findEntityByClass(
       searchString,
       typeIRI,
@@ -389,8 +403,9 @@ export function initSPARQLDatastorePair(
         queryBuildOptions,
         defaultPrefix,
         searchInsensitive: searchQuery?.insensitive !== false,
+        offset,
       },
-      limit || defaultLimit,
+      effectiveLimit,
     );
     const results: any[] = [];
     for (const { entityIRI } of items) {
@@ -490,12 +505,7 @@ export function initSPARQLDatastorePair(
     listDocuments: (typeName, limit, cb) =>
       findDocumentsInner(typeName, limit, null, cb),
     findDocuments: (typeName, query, limit, cb) =>
-      findDocumentsInner(
-        typeName,
-        limit,
-        query.search && query.search.length > 0 ? query : null,
-        cb,
-      ),
+      findDocumentsInner(typeName, limit, toSearchPick(query), cb),
     findDocumentsByLabel: async (typeName, label, limit = 10) => {
       const typeIRI = typeNameToTypeIRI(typeName);
       const ids = await searchEntityByLabel(
@@ -618,6 +628,13 @@ export function initSPARQLDatastorePair(
     },
     countDocuments: async (typeName, query) => {
       const typeIRI = typeNameToTypeIRI(typeName);
+      if (query?.search && query.search.length > 0) {
+        return await countEntityByClass(query.search, typeIRI, selectFetch, {
+          queryBuildOptions,
+          defaultPrefix,
+          searchInsensitive: query.insensitive !== false,
+        });
+      }
       const loadedSchema = listSchemaForType(typeName);
       const queryString = withDefaultPrefix(
         defaultPrefix,

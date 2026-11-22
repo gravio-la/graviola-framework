@@ -1,4 +1,7 @@
-import type { JsonLdEntity } from "@graviola/fulltext-search-core";
+import type {
+  AdaptiveSearchMode,
+  JsonLdEntity,
+} from "@graviola/fulltext-search-core";
 import type { FacetStats } from "@graviola/store-core";
 
 /** Presentational contract between search hooks and paged list views. */
@@ -41,6 +44,32 @@ export type PagedSearchController<T extends JsonLdEntity = JsonLdEntity> =
     error: Error | null;
     facetDistribution?: Record<string, Record<string, number>>;
     facetStats?: Record<string, FacetStats>;
+  };
+
+/** Adaptive quick-filter metadata exposed by adaptive search controllers. */
+export type AdaptiveSearchControllerFields = {
+  /** Current live search string (reflects every keystroke immediately). */
+  search: string;
+  /** Update the search string (resets page to 0). */
+  setSearch: (query: string) => void;
+  /** `"local"` when answering synchronously from an exhaustive snapshot; `"store"` otherwise. */
+  searchMode: AdaptiveSearchMode;
+  /** True when the current backing result set contains all matching entities. */
+  isExhaustive: boolean;
+  /** Anchor query string of the active exhaustive snapshot, or `null` when paginated. */
+  anchorQuery: string | null;
+};
+
+export type AdaptivePagedSearchController<
+  T extends JsonLdEntity = JsonLdEntity,
+> = PagedSearchController<T> & AdaptiveSearchControllerFields;
+
+export type AdaptiveInfiniteSearchController<
+  T extends JsonLdEntity = JsonLdEntity,
+> = InfiniteResultListController<T> &
+  AdaptiveSearchControllerFields & {
+    hasData: boolean;
+    isError: boolean;
   };
 
 export function buildResultListController<T extends JsonLdEntity>(input: {

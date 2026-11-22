@@ -10,10 +10,18 @@ export type {
   UseQueryOptions,
   QueryClientProviderProps,
 } from "@tanstack/react-query";
-export type { JsonLdEntity, FacetFilter } from "@graviola/fulltext-search-core";
+export type {
+  AdaptiveSearchMode,
+  JsonLdEntity,
+  FacetFilter,
+  LocalPrimaryFieldMatcher,
+} from "@graviola/fulltext-search-core";
+export type { SearchDocumentsSort } from "@graviola/store-core";
 export * from "./resultListController";
 export * from "./useInfiniteSearch";
 export * from "./usePagedSearch";
+export * from "./useAdaptiveListSearch";
+export * from "./useAdaptiveInfiniteSearch";
 export * from "./useFormData";
 export * from "./useFormEditor";
 export * from "./useFullscreenState";

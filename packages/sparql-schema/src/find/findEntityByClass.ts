@@ -1,5 +1,6 @@
 import { withDefaultPrefix } from "@/crud";
 import { iriRef } from "../sparqlTerms";
+import { assertNonNegativeInteger } from "../utils/assertNonNegativeInteger";
 import { Entity, QueryOptions } from "@graviola/edb-core-types";
 import df from "@rdfjs/data-model";
 import { SELECT, sparql } from "@tpluscode/sparql-builder";
@@ -10,6 +11,8 @@ export type FindEntityByClassOptions = QueryOptions & {
    * When `true` or omitted, match follows SQL LIKE–style case-insensitive substring semantics.
    */
   searchInsensitive?: boolean;
+  /** Non-negative row offset for paginated list/search queries. */
+  offset?: number;
 };
 
 /**
@@ -120,6 +123,12 @@ export const findEntityByClass: FindEntityByClassFn = async (
         `;
   }
   if (typeof limit === "number") query = query.LIMIT(limit);
+  if (typeof options.offset === "number") {
+    const safeOffset = assertNonNegativeInteger("offset", options.offset);
+    if (safeOffset > 0) {
+      query = query.OFFSET(safeOffset);
+    }
+  }
   query = query.GROUP().BY(subjectV).ORDER().BY(firstOneOfTitleV);
   const fixedQuery = fixSparqlOrder(query.build(queryBuildOptions));
   const queryString = withDefaultPrefix(defaultPrefix, fixedQuery);
@@ -141,4 +150,83 @@ export const findEntityByClass: FindEntityByClassFn = async (
     console.error("Error finding entity by class", e);
     return [];
   }
+};
+
+export type CountEntityByClassFn = (
+  searchString: string | null,
+  typeIRI: string,
+  doQuery: (query: string) => Promise<any>,
+  options: Omit<FindEntityByClassOptions, "offset">,
+) => Promise<number>;
+
+/**
+ * Count distinct entities of `typeIRI` matching the same primary-field text
+ * filter as {@link findEntityByClass}.
+ */
+export const countEntityByClass: CountEntityByClassFn = async (
+  searchString,
+  typeIRI,
+  doQuery,
+  options,
+) => {
+  const { queryBuildOptions, defaultPrefix, searchInsensitive } = options;
+  const likeInsensitive = searchInsensitive !== false;
+  const { primaryFields, typeIRItoTypeName } = queryBuildOptions;
+  const primaryFieldDeclaration = primaryFields?.[typeIRItoTypeName(typeIRI)];
+  const { label, description } = primaryFieldDeclaration || {};
+  const labelPredicate = label ? toPredicate(label) : ":name";
+  const titlePredicate = ":title";
+  const descriptionPredicate = description
+    ? toPredicate(description)
+    : ":description";
+
+  const subjectV = df.variable("subject");
+  const nameV = df.variable("name");
+  const titleV = df.variable("title");
+  const descriptionV = df.variable("description");
+  const concatenatedV = df.variable("concatenated");
+  const safeNameV = df.variable("safeName");
+  const safeTitleV = df.variable("safeTitle");
+  const safeDescriptionV = df.variable("safeDescription");
+  const oneOfLabelOrDesc = df.variable("oneOfTitle");
+  const countV = df.variable("entity_count");
+
+  let query;
+  if (searchString && searchString.length > 0) {
+    const searchLiteral = df.literal(searchString);
+    const searchFilter = likeInsensitive
+      ? sparql`FILTER(contains(lcase(str(${concatenatedV})), lcase(${searchLiteral}))) .`
+      : sparql`FILTER(contains(str(${concatenatedV}), ${searchLiteral})) .`;
+
+    query = SELECT`(COUNT(DISTINCT ${subjectV}) AS ${countV})`.WHERE`
+      ${subjectV} a ${iriRef(typeIRI)} .
+      OPTIONAL {${subjectV} ${labelPredicate} ${nameV} .}
+      OPTIONAL {${subjectV} ${titlePredicate} ${titleV} .}
+      OPTIONAL {${subjectV} ${descriptionPredicate} ${descriptionV} .}
+      BIND (COALESCE(${nameV}, "") AS ${safeNameV})
+      BIND (COALESCE(${titleV}, "") AS ${safeTitleV})
+      BIND (COALESCE(${descriptionV}, "") AS ${safeDescriptionV})
+      BIND (COALESCE(${nameV}, ${titleV}, ${descriptionV}, "") AS ${oneOfLabelOrDesc})
+      BIND (CONCAT(${safeNameV}, " ", ${safeTitleV}, " ", ${safeDescriptionV}) AS ${concatenatedV})
+      ${searchFilter}
+      FILTER isIRI(${subjectV})
+      FILTER (strlen(${oneOfLabelOrDesc}) > 0)
+    `;
+  } else {
+    query = SELECT`(COUNT(DISTINCT ${subjectV}) AS ${countV})`.WHERE`
+      ${subjectV} a ${iriRef(typeIRI)} .
+      FILTER isIRI(${subjectV})
+    `;
+  }
+
+  const queryString = withDefaultPrefix(
+    defaultPrefix,
+    query.build(queryBuildOptions),
+  );
+  const res = await doQuery(queryString);
+  const bindings = Array.isArray(res) ? res : res?.results?.bindings;
+  const literalValue = bindings?.[0]?.entity_count?.value;
+  if (!literalValue) return 0;
+  const amount = parseInt(literalValue, 10);
+  return Number.isNaN(amount) ? 0 : amount;
 };

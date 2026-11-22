@@ -226,7 +226,7 @@ export function initPrismaDatastorePair<
     return toJSONLDWithOptions(entry, typeName);
   };
 
-  const loadMany = async (typeName: string, limit?: number) => {
+  const loadMany = async (typeName: string, limit?: number, skip?: number) => {
     const baseSelect = jsonSchema2PrismaSelect(typeName, effectiveSchema, {
       maxRecursion: maxRecursionDepth,
     }) as Record<string, unknown>;
@@ -237,9 +237,43 @@ export function initPrismaDatastorePair<
     );
     const entries = await prisma[typeName].findMany({
       take: limit,
+      ...(typeof skip === "number" && skip > 0 ? { skip } : {}),
       select,
     });
     return entries.map((e: unknown) => toJSONLDWithOptions(e, typeName));
+  };
+
+  const buildPrimaryTextSearchWhere = (
+    typeName: string,
+    searchString: string,
+    likeInsensitive: boolean,
+  ) => {
+    const prim = primaryFields[typeName];
+    if (!prim?.label) {
+      throw new Error("No primary field found for type " + typeName);
+    }
+    const filter = primarySearchFilter(searchString, likeInsensitive);
+    const typeDef = defs(effectiveSchema)[typeName];
+    const typeProps =
+      typeDef && typeof typeDef === "object"
+        ? (typeDef.properties as Record<string, JSONSchema7> | undefined)
+        : undefined;
+    const descField = prim.description;
+    const hasStringDescription =
+      typeof descField === "string" &&
+      descField.length > 0 &&
+      descField !== prim.label &&
+      !descField.includes(".") &&
+      typeProps?.[descField]?.type === "string";
+
+    if (hasStringDescription) {
+      return {
+        OR: [{ [prim.label]: filter }, { [descField]: filter }],
+      };
+    }
+    return {
+      [prim.label]: filter,
+    };
   };
 
   const loadManyFlat = async (
@@ -270,6 +304,7 @@ export function initPrismaDatastorePair<
     searchString: string,
     likeInsensitive: boolean,
     limit?: number,
+    skip?: number,
   ) => {
     const baseSelect = jsonSchema2PrismaSelect(typeName, effectiveSchema, {
       maxRecursion: maxRecursionDepth,
@@ -279,15 +314,14 @@ export function initPrismaDatastorePair<
       typeName,
       persistenceManifest,
     );
-    const prim = primaryFields[typeName];
-    if (!prim?.label) {
-      throw new Error("No primary field found for type " + typeName);
-    }
     const entries = await prisma[typeName].findMany({
-      where: {
-        [prim.label]: primarySearchFilter(searchString, likeInsensitive),
-      },
+      where: buildPrimaryTextSearchWhere(
+        typeName,
+        searchString,
+        likeInsensitive,
+      ),
       take: limit,
+      ...(typeof skip === "number" && skip > 0 ? { skip } : {}),
       select,
     });
     return entries.map((e: unknown) => toJSONLDWithOptions(e, typeName));
@@ -317,15 +351,20 @@ export function initPrismaDatastorePair<
       return metaStamping && doc ? remapEntityMetaFromPersistence(doc) : doc;
     },
     findDocuments: async (typeName, query, limit, cb) => {
+      const effectiveLimit = query.pagination?.pageSize ?? limit;
+      const skip = query.pagination
+        ? query.pagination.pageIndex * query.pagination.pageSize
+        : undefined;
       const entries =
         query.search && query.search.length > 0
           ? await searchMany(
               typeName,
               query.search,
               query.insensitive !== false,
-              limit,
+              effectiveLimit,
+              skip,
             )
-          : await loadMany(typeName, limit);
+          : await loadMany(typeName, effectiveLimit, skip);
       if (cb) {
         for (const entry of entries) {
           await cb(entry);
@@ -476,12 +515,11 @@ export function initPrismaDatastorePair<
 
       if (query.search && query.search.length > 0) {
         return await prisma[typeName].count({
-          where: {
-            [prim.label]: primarySearchFilter(
-              query.search,
-              query.insensitive !== false,
-            ),
-          },
+          where: buildPrimaryTextSearchWhere(
+            typeName,
+            query.search,
+            query.insensitive !== false,
+          ),
         });
       }
 

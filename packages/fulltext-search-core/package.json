@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@graviola/edb-core-types": "workspace:*",
+    "@graviola/edb-core-utils": "workspace:*",
     "@graviola/search-facet-schema": "workspace:*",
     "@graviola/store-core": "workspace:*",
     "@graviola/typed-query-types": "workspace:*"
