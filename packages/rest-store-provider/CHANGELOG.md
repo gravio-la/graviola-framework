@@ -1,5 +1,12 @@
 # @graviola/rest-store-provider
 
+## 1.4.11
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+
 ## 1.4.10
 
 ### Patch Changes

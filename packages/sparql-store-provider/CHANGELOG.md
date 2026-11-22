@@ -1,5 +1,13 @@
 # @graviola/sparql-store-provider
 
+## 7.0.6
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/sparql-db-impl@1.10.0
+  - @graviola/edb-state-hooks@1.9.0
+
 ## 7.0.5
 
 ### Patch Changes

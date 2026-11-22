@@ -1,5 +1,13 @@
 # @graviola/datastore-tests
 
+## 0.1.11
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/sparql-db-impl@1.10.0
+  - @graviola/prisma-db-impl@1.8.0
+
 ## 0.1.10
 
 ### Patch Changes

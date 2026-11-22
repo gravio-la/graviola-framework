@@ -1,5 +1,13 @@
 # @graviola/semantic-views
 
+## 0.2.6
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-detail-renderer@0.8.4
+
 ## 0.2.5
 
 ### Patch Changes

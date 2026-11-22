@@ -1,5 +1,13 @@
 # calc-worker
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/sparql-db-impl@1.10.0
+  - @graviola/store-factory@1.0.1
+
 ## 0.1.5
 
 ### Patch Changes

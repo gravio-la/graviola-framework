@@ -1,5 +1,19 @@
 # @graviola/graviola-app-config
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-advanced-components@1.7.11
+  - @graviola/edb-debug-utils@1.4.11
+  - @graviola/edb-detail-renderer@0.8.4
+  - @graviola/entity-finder@1.5.11
+  - @graviola/edb-basic-renderer@4.2.10
+  - @graviola/semantic-json-form@1.6.11
+  - @graviola/linked-markdown-renderer@0.2.5
+
 ## 0.2.2
 
 ### Patch Changes

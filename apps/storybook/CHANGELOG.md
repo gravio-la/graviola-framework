@@ -1,5 +1,29 @@
 # @graviola/storybook
 
+## 0.0.13
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/sparql-schema@1.9.0
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-virtualized-components@1.3.0
+  - @graviola/local-oxigraph-store-provider@7.0.6
+  - @graviola/sparql-store-provider@7.0.6
+  - @graviola/edb-advanced-components@1.7.11
+  - @graviola/edb-basic-components@1.6.4
+  - @graviola/edb-debug-utils@1.4.11
+  - @graviola/edb-detail-renderer@0.8.4
+  - @graviola/entity-finder@1.5.11
+  - @graviola/edb-basic-renderer@4.2.10
+  - @graviola/graviola-app-config@0.2.3
+  - @graviola/semantic-json-form@1.6.11
+  - @graviola/semantic-views@0.2.6
+  - @graviola/edb-table-components@2.3.1
+  - @graviola/edb-table-renderer-jsonld@0.2.9
+  - @graviola/edb-table-renderer-sparql-select@0.1.12
+  - @graviola/edb-linked-data-renderer@7.0.6
+
 ## 0.0.12
 
 ### Patch Changes

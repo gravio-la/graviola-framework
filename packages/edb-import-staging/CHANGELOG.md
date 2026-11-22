@@ -1,5 +1,11 @@
 # @graviola/edb-import-staging
 
+## 0.3.5
+
+### Patch Changes
+
+- @graviola/data-mapping-hooks@1.3.11
+
 ## 0.3.4
 
 ### Patch Changes

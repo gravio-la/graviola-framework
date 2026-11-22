@@ -1,5 +1,17 @@
 # @graviola/edb-table-components
 
+## 2.3.1
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-basic-components@1.6.4
+  - @graviola/edb-detail-renderer@0.8.4
+  - @graviola/semantic-views@0.2.6
+  - @graviola/edb-table-renderer-jsonld@0.2.9
+  - @graviola/edb-table-renderer-sparql-select@0.1.12
+
 ## 2.3.0
 
 ### Minor Changes

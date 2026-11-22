@@ -1,5 +1,13 @@
 # @graviola/linked-markdown-renderer
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/entity-embed@0.2.4
+
 ## 0.2.4
 
 ### Patch Changes

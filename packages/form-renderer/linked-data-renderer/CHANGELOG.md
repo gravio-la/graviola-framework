@@ -1,5 +1,14 @@
 # @graviola/edb-linked-data-renderer
 
+## 7.0.6
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-advanced-components@1.7.11
+  - @graviola/edb-basic-components@1.6.4
+
 ## 7.0.5
 
 ### Patch Changes

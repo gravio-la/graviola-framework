@@ -1,5 +1,17 @@
 # @graviola/edb-advanced-components
 
+## 1.7.11
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-wikidata-utils@1.2.16
+  - @graviola/edb-basic-components@1.6.4
+  - @graviola/data-mapping-hooks@1.3.11
+  - @graviola/semantic-views@0.2.6
+  - @graviola/edb-import-staging@0.3.5
+
 ## 1.7.10
 
 ### Patch Changes

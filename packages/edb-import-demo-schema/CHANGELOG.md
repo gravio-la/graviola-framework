@@ -1,5 +1,14 @@
 # @graviola/edb-import-demo-schema
 
+## 0.2.6
+
+### Patch Changes
+
+- Updated dependencies [0188193]
+  - @graviola/edb-state-hooks@1.9.0
+  - @graviola/edb-wikidata-utils@1.2.16
+  - @graviola/data-mapping-hooks@1.3.11
+
 ## 0.2.5
 
 ### Patch Changes
