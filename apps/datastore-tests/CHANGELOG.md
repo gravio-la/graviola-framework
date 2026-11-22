@@ -1,5 +1,11 @@
 # @graviola/datastore-tests
 
+## 0.1.12
+
+### Patch Changes
+
+- @graviola/sparql-db-impl@1.10.1
+
 ## 0.1.11
 
 ### Patch Changes

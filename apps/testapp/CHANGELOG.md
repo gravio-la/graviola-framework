@@ -1,5 +1,20 @@
 # testapp
 
+## 0.0.27
+
+### Patch Changes
+
+- Updated dependencies [4a99a61]
+  - @graviola/edb-table-renderer-sparql-select@0.1.13
+  - @graviola/edb-table-components@2.3.2
+  - @graviola/local-oxigraph-store-provider@7.0.7
+  - @graviola/sparql-store-provider@7.0.7
+  - @graviola/store-factory@1.0.1
+  - @graviola/edb-advanced-components@1.7.12
+  - @graviola/edb-linked-data-renderer@7.0.7
+  - @graviola/graviola-app-config@0.2.4
+  - @graviola/semantic-json-form@1.6.12
+
 ## 0.0.26
 
 ### Patch Changes

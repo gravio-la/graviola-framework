@@ -1,5 +1,11 @@
 # @graviola/local-oxigraph-store-provider
 
+## 7.0.7
+
+### Patch Changes
+
+- @graviola/sparql-db-impl@1.10.1
+
 ## 7.0.6
 
 ### Patch Changes

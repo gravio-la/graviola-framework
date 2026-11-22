@@ -1,5 +1,12 @@
 # @slub/sparql-db-impl
 
+## 1.10.1
+
+### Patch Changes
+
+- Updated dependencies [4a99a61]
+  - @graviola/sparql-schema@1.9.1
+
 ## 1.10.0
 
 ### Minor Changes

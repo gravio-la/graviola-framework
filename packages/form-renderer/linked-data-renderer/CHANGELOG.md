@@ -1,5 +1,11 @@
 # @graviola/edb-linked-data-renderer
 
+## 7.0.7
+
+### Patch Changes
+
+- @graviola/edb-advanced-components@1.7.12
+
 ## 7.0.6
 
 ### Patch Changes

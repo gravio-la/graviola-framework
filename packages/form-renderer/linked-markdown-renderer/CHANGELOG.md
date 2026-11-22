@@ -1,5 +1,11 @@
 # @graviola/linked-markdown-renderer
 
+## 0.2.6
+
+### Patch Changes
+
+- @graviola/entity-embed@0.2.5
+
 ## 0.2.5
 
 ### Patch Changes

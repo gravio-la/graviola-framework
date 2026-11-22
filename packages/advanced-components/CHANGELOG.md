@@ -1,5 +1,12 @@
 # @graviola/edb-advanced-components
 
+## 1.7.12
+
+### Patch Changes
+
+- @graviola/edb-wikidata-utils@1.2.17
+- @graviola/edb-import-staging@0.3.5
+
 ## 1.7.11
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @graviola/semantic-json-form
 
+## 1.6.12
+
+### Patch Changes
+
+- @graviola/edb-advanced-components@1.7.12
+- @graviola/edb-linked-data-renderer@7.0.7
+
 ## 1.6.11
 
 ### Patch Changes

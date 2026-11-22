@@ -1,5 +1,13 @@
 # @graviola/entity-embed
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [4a99a61]
+  - @graviola/edb-table-components@2.3.2
+  - @graviola/edb-advanced-components@1.7.12
+
 ## 0.2.4
 
 ### Patch Changes

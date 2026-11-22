@@ -1,6 +1,6 @@
 {
   "name": "@graviola/indexeddb-store-provider",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "description": "React store provider backed by IndexedDB hexastore + Comunica SPARQL",
   "type": "module",
   "main": "./dist/index.cjs",

@@ -1,5 +1,13 @@
 # @graviola/graviola-app-config
 
+## 0.2.4
+
+### Patch Changes
+
+- @graviola/edb-advanced-components@1.7.12
+- @graviola/linked-markdown-renderer@0.2.6
+- @graviola/semantic-json-form@1.6.12
+
 ## 0.2.3
 
 ### Patch Changes

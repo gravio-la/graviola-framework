@@ -1,5 +1,13 @@
 # @graviola/indexeddb-store-provider
 
+## 3.0.7
+
+### Patch Changes
+
+- Updated dependencies [4a99a61]
+  - @graviola/sparql-schema@1.9.1
+  - @graviola/sparql-db-impl@1.10.1
+
 ## 3.0.6
 
 ### Patch Changes

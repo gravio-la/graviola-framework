@@ -1,5 +1,12 @@
 # @graviola/edb-wikidata-utils
 
+## 1.2.17
+
+### Patch Changes
+
+- Updated dependencies [4a99a61]
+  - @graviola/sparql-schema@1.9.1
+
 ## 1.2.16
 
 ### Patch Changes

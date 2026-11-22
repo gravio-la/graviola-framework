@@ -1,5 +1,11 @@
 # @graviola/edb-import-demo-schema
 
+## 0.2.7
+
+### Patch Changes
+
+- @graviola/edb-wikidata-utils@1.2.17
+
 ## 0.2.6
 
 ### Patch Changes
