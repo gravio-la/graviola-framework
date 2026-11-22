@@ -23,6 +23,25 @@ import type { AnnotationSelectFragments } from "./annotationProjectionsToSparql"
 
 const makeWherePart = (queryClause: string, required: boolean) =>
   required ? queryClause : ` OPTIONAL { ${queryClause} } `;
+
+/**
+ * Primary-field declaration for a referenced type. Stub schemas
+ * (`createStubSchema`) point relations at `<Type>Stub`; those use the
+ * declaration of `<Type>`.
+ */
+const primaryFieldFor = (
+  typeName: string,
+  primaryFields?: PrimaryFieldDeclaration,
+): PrimaryField | undefined => {
+  if (!primaryFields) return undefined;
+  if (typeName in primaryFields) return primaryFields[typeName] as PrimaryField;
+  if (typeName.endsWith("Stub")) {
+    const baseTypeName = typeName.slice(0, -"Stub".length);
+    if (baseTypeName in primaryFields)
+      return primaryFields[baseTypeName] as PrimaryField;
+  }
+  return undefined;
+};
 const makePrefixedProperty = (property: string, prefix: string = "") =>
   `${prefix}:${property}`;
 const makePrefixed = (key: string) => (key.includes(":") ? key : `:${key}`);
@@ -134,8 +153,8 @@ const propertiesToSPARQLSelectPatterns = (
         const ref = (subSchema.items as any)?.$ref as string | undefined;
         if (typeof ref === "string") {
           const typeName = ref.substring(ref.lastIndexOf("/") + 1, ref.length);
-          if (primaryFields && typeName in primaryFields) {
-            const fieldDecl = primaryFields[typeName];
+          const fieldDecl = primaryFieldFor(typeName, primaryFields);
+          if (fieldDecl) {
             if (fieldDecl.label) {
               const subSubSchema = resolveSchema(
                 subSchema.items as JSONSchema7,
@@ -263,14 +282,11 @@ const propertiesToSPARQLSelectPatterns = (
             subSchema.$ref.length,
           );
           let primaryInfoWhere = "";
-          if (
-            primaryFields &&
-            typeName in primaryFields &&
-            !skipSelectAggregates
-          ) {
-            const primaryFieldDeclaration = primaryFields[
-              typeName
-            ] as PrimaryField;
+          const primaryFieldDeclaration = primaryFieldFor(
+            typeName,
+            primaryFields,
+          );
+          if (primaryFieldDeclaration && !skipSelectAggregates) {
             Object.entries(primaryFieldDeclaration).forEach(([key, value]) => {
               const primaryMultiVariable = makeVariable([
                 ...subPath,
