@@ -1,5 +1,11 @@
 # @graviola/edb-table-renderer-sparql-select
 
+## 0.1.14
+
+### Patch Changes
+
+- Republish the relation-label cell reader. 0.1.13 was packed before this package's own build finished (`release` waited only on `^build`), so the tarball still contained the previous dist. The reader itself is unchanged from 0.1.13's source: `primaryFieldValue` reads `<path>_pri` and falls back to `<path>`.
+
 ## 0.1.13
 
 ### Patch Changes
