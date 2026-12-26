@@ -1,16 +1,53 @@
 import type { JSONSchema7 } from "json-schema";
 import { jsonSchema2PrismaSelect } from "@graviola/json-schema-prisma-utils";
+import {
+  bringDefinitionToTop,
+  defs,
+  definitionNameFromRef,
+} from "@graviola/json-schema-utils";
+import { parseWhere } from "@graviola/typed-query-types";
 
-import { whereToPrisma, type WhereToPrismaOptions } from "./whereToPrisma.js";
+import {
+  filterToPrisma,
+  type FilterToPrismaOptions,
+} from "./filterToPrisma.js";
 
-export type SelectToPrismaOptions = WhereToPrismaOptions & {
+export type SelectToPrismaOptions = FilterToPrismaOptions & {
   maxRecursion?: number;
   schema?: JSONSchema7;
-  typeName?: string;
 };
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   v != null && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Resolve the target type for a relation property so include.where can be
+ * parsed against the related entity schema.
+ */
+function relationTarget(
+  rootSchema: JSONSchema7 | undefined,
+  typeName: string | undefined,
+  property: string,
+): { typeName: string; schema: JSONSchema7 } | undefined {
+  if (!rootSchema || !typeName) return undefined;
+  const prop = (defs(rootSchema)[typeName] as JSONSchema7 | undefined)
+    ?.properties?.[property];
+  if (!prop || typeof prop === "boolean") return undefined;
+  const item =
+    prop.type === "array" &&
+    prop.items &&
+    !Array.isArray(prop.items) &&
+    typeof prop.items !== "boolean"
+      ? prop.items
+      : prop;
+  const name = definitionNameFromRef(item.$ref);
+  return name
+    ? {
+        typeName: name,
+        schema: bringDefinitionToTop(rootSchema, name) as JSONSchema7,
+      }
+    : undefined;
+}
 
 /**
  * Ensure every select level includes `id` and `type` so toJSONLD can rebuild @id/@type.
@@ -100,6 +137,38 @@ export function includeToPrisma(
     if (value === false || value == null) continue;
 
     if (isPlainObject(value)) {
+      const target = relationTarget(options.schema, options.typeName, key);
+      const childOptions: SelectToPrismaOptions = {
+        ...options,
+        typeName: target?.typeName,
+      };
+
+      const compileIncludeWhere = (where: unknown): unknown => {
+        if (!target) {
+          throw new Error(
+            `Cannot resolve relation "${key}" on type "${options.typeName}" for include.where`,
+          );
+        }
+        return filterToPrisma(
+          parseWhere(where, target.schema, {
+            typeName: target.typeName,
+            rootSchema: options.schema,
+          }),
+          { ...options, typeName: target.typeName },
+        );
+      };
+
+      const targetScalars = (): Record<string, unknown> => {
+        if (!target || !options.schema) return { id: true, type: true };
+        const full = (jsonSchema2PrismaSelect(target.typeName, options.schema, {
+          maxRecursion: 0,
+        }) ?? {}) as Record<string, unknown>;
+        for (const [k, v] of Object.entries(full)) {
+          if (isPlainObject(v)) delete full[k];
+        }
+        return ensureIdentityFields(full);
+      };
+
       const branchMax =
         typeof value.maxRecursion === "number"
           ? Math.min(value.maxRecursion, globalMax - depth)
@@ -126,7 +195,7 @@ export function includeToPrisma(
         if (value.skip != null) branch.skip = value.skip;
         if (value.orderBy != null) branch.orderBy = value.orderBy;
         if (value.where != null) {
-          branch.where = whereToPrisma(value.where, options);
+          branch.where = compileIncludeWhere(value.where);
         }
         result[key] = branch;
         continue;
@@ -134,26 +203,26 @@ export function includeToPrisma(
 
       let nestedSelect: Record<string, unknown> | undefined;
       if (value.select) {
-        nestedSelect = selectToPrisma(value.select, options);
+        nestedSelect = selectToPrisma(value.select, childOptions);
       } else if (value.include) {
         const nestedInclude = includeToPrisma(
           value.include as Record<string, NestedIncludeValue>,
-          { ...options, maxRecursion: branchMax },
+          { ...childOptions, maxRecursion: branchMax },
           depth + 1,
         );
         nestedSelect = ensureIdentityFields({
+          ...targetScalars(),
           ...(nestedInclude ?? {}),
         });
-        // When only include is given, also need scalar defaults — keep identity + nested
       } else {
-        nestedSelect = { id: true, type: true };
+        nestedSelect = targetScalars();
       }
 
       // Merge nested include keys into select
       if (value.include && value.select) {
         const nestedInclude = includeToPrisma(
           value.include as Record<string, NestedIncludeValue>,
-          { ...options, maxRecursion: branchMax },
+          { ...childOptions, maxRecursion: branchMax },
           depth + 1,
         );
         nestedSelect = ensureIdentityFields({
@@ -169,7 +238,7 @@ export function includeToPrisma(
       if (value.skip != null) branch.skip = value.skip;
       if (value.orderBy != null) branch.orderBy = value.orderBy;
       if (value.where != null) {
-        branch.where = whereToPrisma(value.where, options);
+        branch.where = compileIncludeWhere(value.where);
       }
       result[key] = branch;
     }
@@ -195,13 +264,14 @@ export function buildPrismaSelectArgs(
     include?: Record<string, NestedIncludeValue>;
     includeRelationsByDefault?: boolean;
     maxRecursion?: number;
-  } & WhereToPrismaOptions,
+  } & FilterToPrismaOptions,
 ): { select: Record<string, unknown> } {
   const maxRecursion = options.maxRecursion ?? 4;
-  const whereOpts: WhereToPrismaOptions = {
+  const whereOpts: FilterToPrismaOptions = {
     IRItoId: options.IRItoId,
     typeIRItoTypeName: options.typeIRItoTypeName,
     supportsStringMode: options.supportsStringMode,
+    persistenceManifest: options.persistenceManifest,
   };
 
   if (options.select && !options.include) {

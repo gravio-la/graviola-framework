@@ -1,7 +1,9 @@
 import type { IRIToStringFn, StringToIRIFn } from "@graviola/edb-core-types";
 import type { PersistenceManifest } from "@graviola/json-schema-prisma-utils";
+import { bringDefinitionToTop } from "@graviola/json-schema-utils";
 import type { StoreDocumentsSearchOptions } from "@graviola/store-core";
 import {
+  parseWhere,
   resolveEffectiveMaxRecursion,
   type IncludeTree,
 } from "@graviola/typed-query-types";
@@ -10,7 +12,7 @@ import type { JSONSchema7 } from "json-schema";
 import type { AbstractPrismaClient } from "../types.js";
 import { expandSelectWithManifest, toJSONLD } from "../helper/toJSONLD.js";
 import { buildPrismaSelectArgs } from "./selectToPrisma.js";
-import { whereToPrisma } from "./whereToPrisma.js";
+import { filterToPrisma } from "./filterToPrisma.js";
 
 export type FilterPrismaContext = {
   prisma: AbstractPrismaClient;
@@ -50,6 +52,20 @@ function whereOpts(ctx: FilterPrismaContext, typeName: string) {
   };
 }
 
+function compileWhere(
+  typeName: string,
+  where: unknown,
+  ctx: FilterPrismaContext,
+): unknown {
+  if (where == null) return undefined;
+  const typeSchema = bringDefinitionToTop(ctx.schema, typeName) as JSONSchema7;
+  const node = parseWhere(where, typeSchema, {
+    typeName,
+    rootSchema: ctx.schema,
+  });
+  return filterToPrisma(node, whereOpts(ctx, typeName));
+}
+
 export async function filterManyPrisma(
   typeName: string,
   options: StoreDocumentsSearchOptions<unknown> | undefined,
@@ -57,9 +73,7 @@ export async function filterManyPrisma(
 ): Promise<Record<string, unknown>[]> {
   const wopts = whereOpts(ctx, typeName);
 
-  const userWhere = options?.where
-    ? whereToPrisma(options.where, wopts)
-    : undefined;
+  const userWhere = compileWhere(typeName, options?.where, ctx);
 
   let idInWhere: Record<string, unknown> | undefined;
   if (options?.entityIRIs && options.entityIRIs.length > 0) {
@@ -119,9 +133,7 @@ export async function filterOnePrisma(
   const id = ctx.IRItoId ? ctx.IRItoId(entityIRI) : entityIRI;
   const wopts = whereOpts(ctx, typeName);
 
-  const userWhere = options?.where
-    ? whereToPrisma(options.where, wopts)
-    : undefined;
+  const userWhere = compileWhere(typeName, options?.where, ctx);
 
   const prismaWhere =
     userWhere && typeof userWhere === "object"

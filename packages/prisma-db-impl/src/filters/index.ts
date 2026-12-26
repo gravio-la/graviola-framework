@@ -1,4 +1,7 @@
-export { whereToPrisma, type WhereToPrismaOptions } from "./whereToPrisma.js";
+export {
+  filterToPrisma,
+  type FilterToPrismaOptions,
+} from "./filterToPrisma.js";
 export {
   selectToPrisma,
   includeToPrisma,
