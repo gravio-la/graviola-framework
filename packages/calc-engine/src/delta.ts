@@ -304,11 +304,10 @@ export function subscribeCalcInvalidation(args: {
 }
 
 /**
- * Helper for SPARQL/Prisma-backed upward navigation: one VALUES/`in`-bound query.
+ * Helper for SPARQL/Prisma-backed upward navigation: one batched filterMany.
  *
- * Prefer `{ edge: { in: [{ "@id" }, ...] } }` — works for singular object refs
- * (`City.partOf`) and multi-value edges. Avoid `some: { "@id": { in } }`, which
- * currently yields empty SPARQL results for object edges.
+ * Uses `{ edge: { some: { "@id": { in: [...] } } } }` — the canonical
+ * relation filter grammar after the typed-query rewrite.
  */
 export function createSparqlAffectedPlanner(store: {
   filterMany: CalcEngineStore["filterMany"];
@@ -321,9 +320,7 @@ export function createSparqlAffectedPlanner(store: {
 
       const parents = await store.filterMany(parentTypeName, {
         where: {
-          [edgeProperty]: {
-            in: childIRIs.map((id) => ({ "@id": id })),
-          },
+          [edgeProperty]: { some: { "@id": { in: childIRIs } } },
         } as never,
         select: { "@id": true } as never,
       });
