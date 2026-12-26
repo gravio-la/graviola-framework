@@ -75,7 +75,7 @@ graviola-framework/
 
 > **Note:** `apps/edb-cli/` is inactive (no source). Satellite sample apps and domain schemas live in separate GitLab repositories (nested checkouts under `apps/*`, gitignored). The canonical example in this repo is `apps/testapp`.
 >
-> **Note:** `packages/indexeddb-store-provider/` (`@graviola/indexeddb-store-provider`) and `packages/indexeddb-dataset/` are **active but experimental**: IndexedDB hexastore + Comunica SPARQL, plus memory-only `InMemoryStoreProvider` / `InMemoryTraverseStoreProvider` (N3 store). Used by `apps/microvm-configurator`.
+> **Note:** `packages/indexeddb-store-provider/` (`@graviola/indexeddb-store-provider`) and `packages/indexeddb-dataset/` are **active but experimental**: IndexedDB hexastore + Comunica SPARQL, plus memory-only `InMemoryStoreProvider` / `InMemoryTraverseStoreProvider` (N3 store).
 
 ---
 
