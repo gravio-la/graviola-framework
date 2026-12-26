@@ -6,7 +6,3 @@ export * from "./prefixes2sparqlPrefixDeclaration";
 export * from "./traversalSchema2construct";
 export * from "./buildSPARQLConstructQuery";
 export * from "./buildTypedSPARQLQuery";
-export type {
-  BuildClassesQueryOptions,
-  ClassesQueryResult,
-} from "./buildClassesQuery";

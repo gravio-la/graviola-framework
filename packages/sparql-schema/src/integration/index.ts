@@ -6,8 +6,3 @@ export {
   filterTypedDocuments,
   type TypedFilterOptions,
 } from "./filterTypedDocument";
-
-export {
-  getEntitiesWithClassesByFilter,
-  type GetEntitiesWithClassesOptions,
-} from "./getEntitiesWithClassesByFilter";

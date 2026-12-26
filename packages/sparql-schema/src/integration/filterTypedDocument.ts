@@ -4,7 +4,7 @@
  * This module provides high-level functions that combine:
  * - buildFilterableSPARQLQuery for filterable CONSTRUCT query generation
  * - SPARQL execution via constructFetch
- * - Data extraction via traverseGraphExtractBySchema
+ * - Data extraction via extractFromGraph
  * - Post-extraction orderBy / take / skip via applyIncludeOrderByAndSlice
  *
  * Features:
@@ -14,30 +14,47 @@
  * - Prisma-style where/include/select API
  */
 
-import type { JSONSchema7 } from "json-schema";
-import type { DatasetCore } from "@rdfjs/types";
-import type { Dataset } from "@rdfjs/types";
 import type {
-  WalkerOptions,
-  SparqlBuildOptions,
   ResolvedSparqlFeatureFlags,
+  SparqlBuildOptions,
+  WalkerOptions,
 } from "@graviola/edb-core-types";
 import { resolveSparqlFeatures } from "@graviola/edb-core-utils";
 import {
   applyIncludeOrderByAndSlice,
-  traverseGraphExtractBySchema,
+  compareByOrderBy,
+  extractFromGraph,
 } from "@graviola/edb-graph-traversal";
 import {
-  resolveEffectiveMaxRecursion,
   type IncludeTree,
+  resolveEffectiveMaxRecursion,
 } from "@graviola/typed-query-types";
-import { buildFilterableSPARQLQuery } from "../schema2sparql/buildTypedSPARQLQuery";
-import type { BuildFilterableSPARQLQueryOptions } from "../schema2sparql/buildTypedSPARQLQuery";
+import type { DatasetCore } from "@rdfjs/types";
+import type { Dataset } from "@rdfjs/types";
+import { rdf } from "@tpluscode/rdf-ns-builders";
+import type { JSONSchema7 } from "json-schema";
+import omit from "lodash-es/omit";
+
 import {
   OptionalStringOrStringArray,
   QUERY_RESULT_SUBJECT_IRI_NODE,
 } from "@/base";
-import { rdf } from "@tpluscode/rdf-ns-builders";
+
+import type { BuildFilterableSPARQLQueryOptions } from "../schema2sparql/buildTypedSPARQLQuery";
+import { buildFilterableSPARQLQuery } from "../schema2sparql/buildTypedSPARQLQuery";
+
+function orderByPropertyNames(orderBy: unknown): string[] {
+  if (!orderBy) return [];
+  const clauses = Array.isArray(orderBy) ? orderBy : [orderBy];
+  const names: string[] = [];
+  for (const clause of clauses) {
+    if (!clause || typeof clause !== "object") continue;
+    for (const key of Object.keys(clause as Record<string, unknown>)) {
+      names.push(key);
+    }
+  }
+  return names;
+}
 
 /**
  * Options for filterTypedDocument
@@ -82,7 +99,7 @@ function postProcessDocument<T>(
  * This function combines:
  * 1. buildFilterableSPARQLQuery - generates filterable SPARQL CONSTRUCT query
  * 2. constructFetch - executes the query
- * 3. traverseGraphExtractBySchema - extracts structured data from RDF graph
+ * 3. extractFromGraph - extracts structured data from RDF graph
  * 4. applyIncludeOrderByAndSlice - restores orderBy and applies take/skip when needed
  */
 export async function filterTypedDocuments<T = any>(
@@ -121,13 +138,31 @@ export async function filterTypedDocuments<T = any>(
     maxRecursion: explicitMaxRecursion,
   });
 
-  // Step 1: Build type-safe SPARQL query
+  // CONSTRUCT results are unordered graphs — sort after extraction when
+  // orderBy is set. Temporarily include orderBy keys in select so the
+  // comparator has values, then strip keys the caller did not ask for.
+  const orderBy = (buildOptions as { orderBy?: unknown }).orderBy;
+  const select = (buildOptions as { select?: Record<string, boolean> }).select;
+  const orderKeys = orderByPropertyNames(orderBy);
+  const addedKeys =
+    select && orderKeys.length > 0
+      ? orderKeys.filter((name) => select[name] !== true)
+      : [];
+  const effectiveSelect =
+    select && addedKeys.length > 0
+      ? {
+          ...select,
+          ...Object.fromEntries(addedKeys.map((k) => [k, true])),
+        }
+      : select;
+
   const { query, traversalSchema } = buildFilterableSPARQLQuery<T>(
     entityIRIs,
     typeIRIs,
     schema,
     {
       ...buildOptions,
+      ...(effectiveSelect ? { select: effectiveSelect as never } : {}),
       include,
       maxRecursion,
       flavour,
@@ -140,7 +175,6 @@ export async function filterTypedDocuments<T = any>(
     },
   );
 
-  // Step 2: Execute CONSTRUCT query
   const dataset = await constructFetch(query);
 
   // The QueryResultSubject marker is query-layer bookkeeping. Capture the
@@ -158,23 +192,21 @@ export async function filterTypedDocuments<T = any>(
     (dataset as Dataset).delete(quad);
   }
 
-  // Extract against the traversal schema so omitted relations / select
-  // projections match CONSTRUCT (Prisma-like includeRelationsByDefault: false).
   const extractSchema = (traversalSchema as JSONSchema7) || schema;
 
-  const effectiveWalkerOptions: Partial<WalkerOptions> = {
-    ...walkerOptions,
-    // Keep extraction depth in sync with CONSTRUCT — do not silently recap.
-    maxRecursion: walkerOptions?.maxRecursion ?? maxRecursion,
-  };
-
   const extractOne = (iri: string): T => {
-    const raw = traverseGraphExtractBySchema(
-      defaultPrefix,
+    const raw = extractFromGraph(
       iri,
       dataset as Dataset,
       extractSchema,
-      effectiveWalkerOptions,
+      {
+        ...walkerOptions,
+        maxRecursion: walkerOptions?.maxRecursion ?? maxRecursion,
+        omitEmptyObjects: walkerOptions?.omitEmptyObjects ?? true,
+        omitEmptyArrays: walkerOptions?.omitEmptyArrays ?? true,
+      },
+      defaultPrefix,
+      finalPrefixMap as Record<string, string>,
     ) as T;
     return postProcessDocument(raw, include, features);
   };
@@ -200,6 +232,22 @@ export async function filterTypedDocuments<T = any>(
   const results: T[] = [];
   for (const subjectIRI of stampedSubjects) {
     results.push(extractOne(subjectIRI));
+  }
+
+  // Sort filterMany results to honour root orderBy (CONSTRUCT is unordered).
+  if (orderBy && results.length > 1) {
+    results.sort((a, b) =>
+      compareByOrderBy(
+        a as Record<string, unknown>,
+        b as Record<string, unknown>,
+        orderBy as never,
+      ),
+    );
+  }
+  if (addedKeys.length > 0) {
+    return results.map(
+      (doc) => omit(doc as Record<string, unknown>, addedKeys) as T,
+    );
   }
   return results;
 }

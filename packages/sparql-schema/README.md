@@ -23,7 +23,7 @@ Typical consumers:
 ## Key concepts
 
 - **Schema → CONSTRUCT.** `jsonSchema2construct` builds the DELETE/INSERT CBD template for writes. `traversalSchema2construct` (with `buildTraversalSchema` from graph-traversal) builds the read CONSTRUCT, honouring `include`/`select` shapes and `maxRecursion`.
-- **Typed filters → SPARQL.** `filterToSparql` translates Prisma-style `where` clauses into SPARQL patterns; `buildFilterableSPARQLQuery` assembles a full SELECT for list and filter operations.
+- **Typed filters → SPARQL.** `parseWhere` (in `@graviola/typed-query-types`) builds a `FilterNode`; `filterNodeToSparql` emits patterns; `buildFilterableSPARQLQuery` wraps them in a root subject subselect plus a UNION shape CONSTRUCT.
 - **CRUD over fetch functions.** `load`, `save`, `remove`, and `exists` take a `constructFetch` / `updateFetch` / `askFetch` pair instead of hard-coding an endpoint URL, so the same code runs against Oxigraph, Fuseki, or an in-memory store.
 - **Finding entities.** `findEntityByClass`, `findEntityByAuthorityIRI`, and `searchEntityByLabel` cover common lookup patterns over a SELECT fetch function.
 - **SPARQL safety.** Every IRI goes through `iriRef` (validated with `isSafeIri` from `@graviola/edb-core-utils`), literals through `sparqlStringLiteral`, variable names through `toSparqlVariableName`. Code that builds SPARQL outside this package should use them too.

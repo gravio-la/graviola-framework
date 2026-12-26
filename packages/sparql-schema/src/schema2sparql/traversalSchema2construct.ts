@@ -10,47 +10,52 @@
  * - Cache-friendly: traversal schemas can be reused across queries
  */
 
-import {
-  sparql,
-  SparqlTemplateResult,
-  SELECT,
-} from "@tpluscode/sparql-builder";
-import { rdf } from "@tpluscode/rdf-ns-builders";
-import { JSONSchema7 } from "json-schema";
-import { isJSONSchema } from "@graviola/json-schema-utils";
-import type { TraversalSchema } from "@graviola/edb-graph-traversal";
-import {
-  definitionNameFromRef,
-  effectiveInverseMap,
-  resolveInverseForProperty,
-  type InverseMap,
-} from "@graviola/json-schema-utils";
 import type { IRIToStringFn } from "@graviola/edb-core-types";
+import type {
+  GraphTraversalFilterOptions,
+  OrderByClause,
+  PaginationMetadata,
+  PaginationOptions,
+  Prefixes,
+  ResolvedSparqlFeatureFlags,
+  SparqlFeatureFlags,
+  SPARQLFlavour,
+} from "@graviola/edb-core-types";
+import { resolveSparqlFeatures } from "@graviola/edb-core-utils";
+import type { TraversalSchema } from "@graviola/edb-graph-traversal";
 import {
   extractNestedFilterOptions,
   normalizeOrderBy,
 } from "@graviola/edb-graph-traversal";
-import type {
-  Prefixes,
-  OrderByClause,
-  PaginationMetadata,
-  GraphTraversalFilterOptions,
-  SPARQLFlavour,
-  PaginationOptions,
-  ResolvedSparqlFeatureFlags,
-  SparqlFeatureFlags,
-} from "@graviola/edb-core-types";
-import { resolveSparqlFeatures } from "@graviola/edb-core-utils";
+import { isJSONSchema } from "@graviola/json-schema-utils";
+import {
+  definitionNameFromRef,
+  effectiveInverseMap,
+  type InverseMap,
+  resolveInverseForProperty,
+} from "@graviola/json-schema-utils";
+import { type FilterNode, parseWhere } from "@graviola/typed-query-types";
 import df from "@rdfjs/data-model";
 import type { NamedNode, Variable } from "@rdfjs/types";
-import { convertIRIToNode, createBindOrValuesPattern } from "@/utils";
+import { rdf } from "@tpluscode/rdf-ns-builders";
+import {
+  SELECT,
+  sparql,
+  SparqlTemplateResult,
+} from "@tpluscode/sparql-builder";
+import { JSONSchema7 } from "json-schema";
+
 import {
   isNilOrEmpty,
   OptionalStringOrStringArray,
   QUERY_RESULT_SUBJECT_IRI_NODE,
 } from "@/base";
-import { filterToSparql } from "@/filters/filterToSparql";
-import type { FilterContext } from "@/filters/types";
+import {
+  buildSubjectFilterSubselect,
+  filterNodeToSparql,
+} from "@/filters/filterNodeToSparql";
+import { convertIRIToNode, createBindOrValuesPattern } from "@/utils";
+
 import { toSparqlVariableName } from "../sparqlTerms";
 
 /**
@@ -362,141 +367,44 @@ type NestedFilterOptions = {
 };
 
 /**
- * True if this include value or any nested `include` subtree has a `where` clause.
- * Used to promote the relationship traversal to a required WHERE spine (not OPTIONAL),
- * so filters actually constrain the solution set instead of living only inside OPTIONAL.
+ * Apply `include.<rel>.where` inside the relation's OPTIONAL branch.
+ * Filters the related children only — does not drop parent entities.
  */
-function hasFilterInSubtree(includeValue: unknown): boolean {
-  if (typeof includeValue !== "object" || includeValue === null) {
-    return false;
-  }
-  if ("where" in includeValue) {
-    return true;
-  }
-  const nested = (includeValue as NestedFilterOptions).include;
-  if (!nested || typeof nested !== "object") {
-    return false;
-  }
-  return Object.values(nested).some((v) => hasFilterInSubtree(v));
-}
-
-/**
- * Keys that `filterToSparql` interprets as operators at the top level — not Prisma field names.
- */
-const FILTER_WHERE_TOP_LEVEL_OPERATORS = new Set([
-  "equals",
-  "not",
-  "in",
-  "notIn",
-  "gt",
-  "gte",
-  "lt",
-  "lte",
-  "contains",
-  "startsWith",
-  "endsWith",
-  "some",
-  "every",
-  "none",
-  "AND",
-  "OR",
-  "NOT",
-  "mode",
-]);
-
-/**
- * True for a single operator bag (`{ gte: 21 }`, `{ AND: [...] }`), false for
- * Prisma-style object filters (`{ age: { gte: 21 }, email: { contains: "x" } }`).
- */
-function isOperatorOnlyWhereClause(where: Record<string, unknown>): boolean {
-  const keys = Object.keys(where);
-  if (keys.length === 0) {
-    return true;
-  }
-  return keys.every((k) => FILTER_WHERE_TOP_LEVEL_OPERATORS.has(k));
-}
-
-/**
- * Apply `include.<rel>.where` when it lists fields of the related item (same shape as top-level `where`).
- */
-function applyFieldKeyedIncludeWhere(
-  whereClause: Record<string, unknown>,
+function applyIncludeWhere(
+  whereClause: unknown,
   relatedSubjectVar: Variable,
   itemSchema: JSONSchema7,
   ctx: QueryConstructionContext,
-  flavour: SPARQLFlavour,
-): { patterns: SparqlTemplateResult[]; filters: SparqlTemplateResult[] } {
-  const patterns: SparqlTemplateResult[] = [];
-  const filters: SparqlTemplateResult[] = [];
-  const itemProps =
-    itemSchema.type === "object" && itemSchema.properties
-      ? itemSchema.properties
-      : {};
+): SparqlTemplateResult[] {
+  const node = parseWhere(whereClause, itemSchema, {
+    typeName: ctx.typeName,
+    inverseMap: ctx.inverseMap,
+    rootSchema: ctx.rootSchema,
+  });
+  return filterNodeToSparql(node, {
+    subject: relatedSubjectVar,
+    prefixMap: ctx.prefixMap,
+    varCounter: ctx.varCounter,
+  }).patterns;
+}
 
-  for (const [fieldName, fieldFilter] of Object.entries(whereClause)) {
-    // Handle top-level logical operators (AND, OR, NOT)
-    if (["AND", "OR", "NOT"].includes(fieldName)) {
-      // Create a dummy context for the logical operator to use
-      // It will create proper contexts for each field it processes
-      const logicalContext: FilterContext = {
-        subject: relatedSubjectVar,
-        property: "dummy", // Logical operators will override this
-        propertyVar: relatedSubjectVar,
-        predicateNode: relatedSubjectVar,
-        prefixMap: ctx.prefixMap,
-        flavour,
-        depth: ctx.depth,
-        schema: itemSchema,
-      };
-
-      // For logical operators, we need to process them as a complete where clause
-      // The logical operator handler will recursively process the field-keyed conditions
-      const logicalResult = filterToSparql(
-        { [fieldName]: fieldFilter },
-        logicalContext,
-      );
-
-      patterns.push(...logicalResult.patterns);
-      filters.push(...logicalResult.filters);
-      continue;
+/** Normalize root orderBy into `{ property, desc }[]` for the subject subselect. */
+function normalizeRootOrderBy(
+  orderBy: unknown,
+): Array<{ property: string; desc?: boolean }> | undefined {
+  if (!orderBy) return undefined;
+  const clauses = Array.isArray(orderBy) ? orderBy : [orderBy];
+  const out: Array<{ property: string; desc?: boolean }> = [];
+  for (const clause of clauses) {
+    if (!clause || typeof clause !== "object") continue;
+    for (const [property, order] of Object.entries(
+      clause as Record<string, unknown>,
+    )) {
+      if (!order) continue;
+      out.push({ property, desc: order === "desc" });
     }
-
-    // Skip other filter operators (they're handled at property level)
-    if (FILTER_WHERE_TOP_LEVEL_OPERATORS.has(fieldName)) {
-      continue;
-    }
-
-    const nestedPred = createPredicate(fieldName, ctx.prefixMap);
-    const nestedVar = createUniqueVar(fieldName, ctx);
-    const nestedPropSchema = itemProps[fieldName];
-    const nestedSchemaType =
-      nestedPropSchema &&
-      typeof nestedPropSchema === "object" &&
-      nestedPropSchema !== null
-        ? (nestedPropSchema as JSONSchema7).type
-        : undefined;
-
-    const nestedFilterContext: FilterContext = {
-      subject: relatedSubjectVar,
-      property: fieldName,
-      propertyVar: nestedVar,
-      predicateNode: nestedPred,
-      schemaType: nestedSchemaType as string | undefined,
-      prefixMap: ctx.prefixMap,
-      flavour,
-      depth: ctx.depth,
-      schema:
-        nestedPropSchema && typeof nestedPropSchema === "object"
-          ? (nestedPropSchema as JSONSchema7)
-          : undefined,
-    };
-
-    const filterResult = filterToSparql(fieldFilter, nestedFilterContext);
-    patterns.push(...filterResult.patterns);
-    filters.push(...filterResult.filters);
   }
-
-  return { patterns, filters };
+  return out.length > 0 ? out : undefined;
 }
 
 /**
@@ -658,17 +566,21 @@ export function traversalSchema2construct(
     excludedProperties?: string[];
     maxRecursion?: number;
     resolveInverseMaxDepth?: number;
-    prefixMap?: Prefixes; // Prefix mappings (e.g., { "foaf": "http://xmlns.com/foaf/0.1/" })
-    filterOptions?: GraphTraversalFilterOptions; // Filter options for nested queries
-    flavour?: SPARQLFlavour; // Engine profile — resolved to features unless sparqlFeatures given
+    prefixMap?: Prefixes;
+    filterOptions?: GraphTraversalFilterOptions;
+    flavour?: SPARQLFlavour;
     sparqlFeatures?: Partial<SparqlFeatureFlags>;
     typeName?: string;
     inverseMap?: InverseMap;
     rootSchema?: JSONSchema7;
     typeIRItoTypeName?: IRIToStringFn;
+    /** Pre-parsed filter IR — emitted outside the shape UNION. */
+    filterNode?: FilterNode;
+    take?: number;
+    skip?: number;
+    orderBy?: unknown;
   },
 ): ConstructResult {
-  // Create query construction context
   const flavour = options?.flavour || "default";
   const features = resolveSparqlFeatures(flavour, options?.sparqlFeatures);
   const rootSchema = options?.rootSchema ?? traversalSchema;
@@ -693,12 +605,50 @@ export function traversalSchema2construct(
   const whereParts: WherePart[] = [];
   const paginationMetadata = new Map<string, PaginationMetadata>();
 
-  // Create subject variable
   const subjectVar = df.variable("subject");
+  const subject = subjectVar;
+  const hasBoundSubjects = !isNilOrEmpty(subjectIRI);
+  // Prefer an explicit FilterNode; fall back to parsing filterOptions.where
+  // so older call sites / tests that still pass a raw where object keep working.
+  // Parse against the full (unprojected) schema — the traversal schema may
+  // omit relations that are only used for filtering.
+  const whereSchema = options?.rootSchema ?? traversalSchema;
+  const filterNode =
+    options?.filterNode ??
+    (options?.filterOptions?.where != null
+      ? parseWhere(options.filterOptions.where, whereSchema, {
+          typeName: options?.typeName,
+          inverseMap: options?.inverseMap,
+          rootSchema: whereSchema,
+        })
+      : undefined);
 
-  if (!isNilOrEmpty(subjectIRI)) {
-    // Use BIND or VALUES pattern to bind subject IRI(s) to variable
-    // This handles both single and multiple subjects efficiently
+  // Root subject selection:
+  // - filterMany (no subject IRI): subselect with type + filter + LIMIT
+  // - filterOne / batch (subject IRI bound): VALUES + optional filter as required
+  const orderByClauses = normalizeRootOrderBy(options?.orderBy);
+  const useSubjectSubselect =
+    !hasBoundSubjects &&
+    (filterNode != null ||
+      options?.take != null ||
+      (options?.skip ?? 0) > 0 ||
+      orderByClauses != null);
+  if (useSubjectSubselect) {
+    whereParts.push({
+      required: true,
+      whereTemplates: [
+        buildSubjectFilterSubselect({
+          subject: subjectVar,
+          typeIRIs: typeIRIs as string | string[] | null | undefined,
+          filter: filterNode,
+          prefixMap: ctx.prefixMap,
+          take: options?.take,
+          skip: options?.skip,
+          orderBy: orderByClauses,
+        }),
+      ],
+    });
+  } else if (hasBoundSubjects) {
     const subjectBindPattern = createBindOrValuesPattern(
       subjectIRI,
       subjectVar,
@@ -707,33 +657,59 @@ export function traversalSchema2construct(
         prefixMap: options?.prefixMap,
       },
     );
-
-    // Add the BIND/VALUES pattern as required WHERE part
     whereParts.push({
       required: true,
       whereTemplates: [subjectBindPattern],
     });
+    if (filterNode) {
+      const emitted = filterNodeToSparql(filterNode, {
+        subject: subjectVar,
+        prefixMap: ctx.prefixMap,
+        varCounter: ctx.varCounter,
+      });
+      if (emitted.patterns.length > 0) {
+        whereParts.push({
+          required: true,
+          whereTemplates: emitted.patterns,
+        });
+      }
+    }
+  } else if (filterNode) {
+    // No take and no subjects — still apply filter as required patterns with type
+    const emitted = filterNodeToSparql(filterNode, {
+      subject: subjectVar,
+      prefixMap: ctx.prefixMap,
+      varCounter: ctx.varCounter,
+    });
+    if (emitted.patterns.length > 0) {
+      whereParts.push({
+        required: true,
+        whereTemplates: emitted.patterns,
+      });
+    }
   }
 
-  // Use subject variable instead of concrete node
-  const subject = subjectVar;
-
-  // Add rdf:type pattern
+  // rdf:type for the shape (CONSTRUCT + WHERE). When the subselect already
+  // constrained by type, this is a cheap re-join on the bound subject.
   const typeVar = df.variable("type");
   const typePattern = sparql`${subject} ${rdf.type} ${typeVar} .`;
 
-  if (!isNilOrEmpty(typeIRIs)) {
+  if (useSubjectSubselect) {
+    // Type already constrained inside the subselect; keep OPTIONAL for shape.
+    whereParts.push({
+      required: false,
+      whereTemplates: [typePattern],
+    });
+  } else if (!isNilOrEmpty(typeIRIs)) {
     const typeBindPattern = createBindOrValuesPattern(typeIRIs, typeVar, {
       features,
       prefixMap: options?.prefixMap,
     });
-    // Type with VALUES is required
     whereParts.push({
       required: true,
       whereTemplates: [typeBindPattern, typePattern],
     });
   } else {
-    // Type without VALUES is optional
     whereParts.push({
       required: false,
       whereTemplates: [typePattern],
@@ -741,60 +717,21 @@ export function traversalSchema2construct(
   }
   constructPatterns.push(typePattern);
 
-  //mark each subject as graviola:QueryResultSubject (construct pattern)
   const queryResultSubjectPattern = sparql`${subject} ${rdf.type} ${QUERY_RESULT_SUBJECT_IRI_NODE} .`;
   constructPatterns.push(queryResultSubjectPattern);
 
-  // Process top-level logical operators (AND, OR, NOT) before per-property filters
-  const topLevelWhere = ctx.filterOptions.where;
-  if (topLevelWhere && typeof topLevelWhere === "object") {
-    for (const [key, value] of Object.entries(topLevelWhere)) {
-      if (["AND", "OR", "NOT"].includes(key)) {
-        // Process logical operator with schema context
-        // We'll use applyFieldKeyedIncludeWhere which now handles logical operators
-        const logicalResult = applyFieldKeyedIncludeWhere(
-          { [key]: value } as Record<string, unknown>,
-          subject,
-          traversalSchema,
-          ctx,
-          ctx.flavour,
-        );
-
-        // Add patterns and filters as required WHERE parts
-        if (
-          logicalResult.patterns.length > 0 ||
-          logicalResult.filters.length > 0
-        ) {
-          whereParts.push({
-            required: true,
-            whereTemplates: [
-              ...logicalResult.patterns,
-              ...logicalResult.filters,
-            ],
-            // Conservative: a filtered query keeps the row-wise form.
-            usesSiblingBindings: true,
-          });
-        }
-      }
-    }
-  }
-
-  // Walk through schema properties
+  // Walk through schema properties — shape only (no top-level where).
   if (traversalSchema.properties) {
     Object.entries(traversalSchema.properties).forEach(
       ([propertyName, propertySchema]) => {
-        // Skip explicitly excluded properties
-        // Note: JSON-LD metadata properties (@id, @type, etc.) should already be
-        // filtered out during schema preparation (via excludeJsonLdMetadata flag)
         if (ctx.excludedProperties.includes(propertyName)) {
           return;
         }
 
         if (!isJSONSchema(propertySchema)) {
-          return; // Skip boolean schemas
+          return;
         }
 
-        // Create property patterns
         const propertyPatterns = createPropertyPatterns(
           subject,
           propertyName,
@@ -805,62 +742,6 @@ export function traversalSchema2construct(
         constructPatterns.push(...propertyPatterns.construct);
         whereParts.push(...propertyPatterns.whereParts);
 
-        // Apply top-level WHERE filters to main entity properties
-        // Check if there's a where clause for this property at the top level
-        const topLevelWhereClause = ctx.filterOptions.where?.[propertyName];
-        if (topLevelWhereClause && propertyPatterns.objectVar) {
-          const inversePath = getInversePathFromContext(
-            ctx,
-            propertyName,
-            propertySchema as JSONSchema7,
-          );
-          const useInverseStore =
-            inversePath != null && inversePath.length === 1;
-          const predicate = useInverseStore
-            ? createPredicate(inversePath[0], ctx.prefixMap)
-            : createPredicate(propertyName, ctx.prefixMap);
-
-          const filterContext: FilterContext = {
-            subject: subject,
-            property: propertyName,
-            propertyVar: propertyPatterns.objectVar,
-            predicateNode: predicate,
-            relationshipLink: useInverseStore ? "inverseStore" : "forward",
-            schemaType:
-              typeof propertySchema !== "boolean"
-                ? ((propertySchema as JSONSchema7).type as string)
-                : undefined,
-            prefixMap: ctx.prefixMap,
-            flavour: ctx.flavour,
-            depth: ctx.depth,
-            schema:
-              typeof propertySchema !== "boolean"
-                ? (propertySchema as JSONSchema7)
-                : undefined,
-          };
-
-          const filterResult = filterToSparql(
-            topLevelWhereClause,
-            filterContext,
-          );
-
-          // Add top-level filter as required WHERE part
-          const filterPatterns: SparqlTemplateResult[] = [
-            ...filterResult.patterns,
-            ...filterResult.filters,
-          ];
-
-          if (filterPatterns.length > 0) {
-            whereParts.push({
-              required: true,
-              whereTemplates: filterPatterns,
-              // The filter reads the property's object variable.
-              usesSiblingBindings: true,
-            });
-          }
-        }
-
-        // Collect pagination metadata if present
         if (propertyPatterns.pagination) {
           paginationMetadata.set(propertyName, propertyPatterns.pagination);
         }
@@ -1004,41 +885,16 @@ function createPropertyPatterns(
       relationshipPatterns.push(whereTriplePattern);
     }
 
-    // Apply WHERE filters for relationship filtering
-    if (whereClause && typeof whereClause === "object") {
-      const flavour = ctx.flavour;
-
-      if (isOperatorOnlyWhereClause(whereClause as Record<string, unknown>)) {
-        const filterContext: FilterContext = {
-          subject: subject,
-          property: propertyName,
-          propertyVar: objectVar,
-          predicateNode: predicate,
-          schemaType:
-            typeof itemSchema !== "boolean"
-              ? (itemSchema.type as string)
-              : undefined,
-          prefixMap: ctx.prefixMap,
-          flavour,
-          depth: ctx.depth,
-          schema: typeof itemSchema !== "boolean" ? itemSchema : undefined,
-        };
-
-        const filterResult = filterToSparql(whereClause, filterContext);
-        relationshipPatterns.push(...filterResult.patterns);
-        relationshipPatterns.push(...filterResult.filters);
-      } else if (typeof itemSchema !== "boolean") {
-        const { patterns: fieldPatterns, filters: fieldFilters } =
-          applyFieldKeyedIncludeWhere(
-            whereClause as Record<string, unknown>,
-            objectVar,
-            itemSchema as JSONSchema7,
-            ctx,
-            flavour,
-          );
-        relationshipPatterns.push(...fieldPatterns);
-        relationshipPatterns.push(...fieldFilters);
-      }
+    // include.<rel>.where filters related children inside this branch only.
+    if (whereClause && typeof itemSchema !== "boolean") {
+      relationshipPatterns.push(
+        ...applyIncludeWhere(
+          whereClause,
+          objectVar,
+          itemSchema as JSONSchema7,
+          ctx,
+        ),
+      );
     }
 
     // Build nested structure for array items
@@ -1047,7 +903,6 @@ function createPropertyPatterns(
       typeof itemSchema !== "boolean" &&
       (itemSchema as JSONSchema7).type === "object"
     ) {
-      // Array of objects - recurse into nested structure with filter options
       const nestedPatterns = handleNestedObject(
         objectVar,
         itemSchema as JSONSchema7,
@@ -1056,14 +911,11 @@ function createPropertyPatterns(
       construct.push(...nestedPatterns.construct);
       nestedWhereParts.push(...nestedPatterns.whereParts);
     }
-    // For array of primitives, no further recursion needed
-
-    const hasFilterAnywhere =
-      whereClause !== undefined || hasFilterInSubtree(includeValue);
 
     // LATERAL must not be wrapped in OPTIONAL (empty LHS → global LIMIT).
+    // include.where does NOT promote the edge to required (parent stays).
     const wherePart: WherePart = {
-      required: useLateral || isRequired || hasFilterAnywhere,
+      required: useLateral || isRequired,
       whereTemplates: relationshipPatterns,
       children: nestedWhereParts.length > 0 ? nestedWhereParts : undefined,
       paginated: useLateral,

@@ -6,18 +6,19 @@
  * kept below as `materializeNested`, on a small in-memory Oxigraph store.
  */
 
-import { describe, test, expect } from "bun:test";
-import { sparql, SparqlTemplateResult } from "@tpluscode/sparql-builder";
 import { buildTraversalSchema } from "@graviola/edb-graph-traversal";
 import { bringDefinitionToTop } from "@graviola/json-schema-utils";
+import { sparql, SparqlTemplateResult } from "@tpluscode/sparql-builder";
+import { describe, expect, test } from "bun:test";
+
+// oxigraph is a dependency of sparql-db-impl; sparql-schema does not list it.
+import { Store } from "../../../sparql-db-impl/node_modules/oxigraph";
+import { buildSPARQLConstructQuery } from "./buildSPARQLConstructQuery";
 import {
   materializeWhereParts,
   traversalSchema2construct,
   type WherePart,
 } from "./traversalSchema2construct";
-import { buildSPARQLConstructQuery } from "./buildSPARQLConstructQuery";
-// oxigraph is a dependency of sparql-db-impl; sparql-schema does not list it.
-import { Store } from "../../../sparql-db-impl/node_modules/oxigraph";
 
 const EX = "http://ex/";
 
@@ -162,19 +163,19 @@ describe("materializeWhereParts - lifting the optional parts of required childre
     expect(count(withTracks(true))).toBe(2);
   });
 
-  test("a level with a sibling-bound filter keeps the row-wise chain", () => {
+  test("a filter on a scalar keeps the UNION shape (filter lives outside the shape)", () => {
     const schema = bringDefinitionToTop(stationSchema, "Station");
     const filterOptions = { where: { name: { contains: "Ber" } } };
     const traversal = buildTraversalSchema(schema, filterOptions);
     const r = traversalSchema2construct(`${EX}s1`, `${EX}Station`, traversal, {
       prefixMap: { "": EX },
       filterOptions,
+      rootSchema: schema,
     });
     const w = where(r);
-    // the filtered property is required and read by a FILTER: no UNION for the
-    // top level, `code` and `tracks` stay separate OPTIONAL blocks
-    expect(w).toMatch(/OPTIONAL \{ \?subject :code \?code_\d+ \. \}/);
-    expect(w).toMatch(/OPTIONAL \{ \?subject :tracks \?tracks_\d+ \./);
+    // Filter patterns are required on the subject; shape branches stay UNION.
+    expect(w).toMatch(/CONTAINS/i);
+    expect(w).toMatch(/UNION/);
   });
 
   test("an explicit maxRecursion of 0 is not replaced by the default", () => {

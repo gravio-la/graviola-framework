@@ -55,6 +55,7 @@
     "@graviola/statement-meta": "workspace:*",
     "@graviola/provenance-types": "workspace:*",
     "@graviola/store-core": "workspace:*",
+    "@graviola/typed-query-types": "workspace:*",
     "@rdfjs/data-model": "catalog:rdf",
     "@tpluscode/rdf-ns-builders": "^5",
     "@tpluscode/rdf-string": "^1.3.4"

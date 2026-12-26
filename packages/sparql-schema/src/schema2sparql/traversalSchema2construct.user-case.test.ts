@@ -2,11 +2,12 @@
  * Test for the specific user case: filtering Patches by geoFeature
  */
 
-import { describe, test, expect } from "bun:test";
-import { JSONSchema7 } from "json-schema";
 import { buildTraversalSchema } from "@graviola/edb-graph-traversal";
-import { traversalSchema2construct } from "./traversalSchema2construct";
+import { describe, expect, test } from "bun:test";
+import { JSONSchema7 } from "json-schema";
+
 import { buildSPARQLConstructQuery } from "./buildSPARQLConstructQuery";
+import { traversalSchema2construct } from "./traversalSchema2construct";
 
 describe("User Case: Filter Patch by geoFeature", () => {
   test("filters Patch entities by specific geoFeature @id", () => {
@@ -44,6 +45,7 @@ describe("User Case: Filter Patch by geoFeature", () => {
       normalized,
       {
         filterOptions,
+        rootSchema: schema,
         prefixMap: {
           "": "https://ontology.semantic-desk.top/garden#",
         },
@@ -55,15 +57,10 @@ describe("User Case: Filter Patch by geoFeature", () => {
       "": "https://ontology.semantic-desk.top/garden#",
     });
 
-    console.log("\n=== Generated SPARQL Query ===");
-    console.log(query);
-    console.log("================================\n");
-
-    // Verify the query contains the filter
+    // Verify the query contains the filter (in the subject subselect / WHERE)
     expect(query).toContain("geoFeature");
     expect(query).toContain("25jy3nxgouo");
 
-    // The filter should be present in the WHERE clause
     const whereIndex = query.indexOf("WHERE");
     const filterPart = query.substring(whereIndex);
     expect(filterPart).toContain("geoFeature");
@@ -101,6 +98,7 @@ describe("User Case: Filter Patch by geoFeature", () => {
       normalized,
       {
         filterOptions,
+        rootSchema: schema,
         prefixMap: {
           "": "https://ontology.semantic-desk.top/garden#",
         },
@@ -111,18 +109,12 @@ describe("User Case: Filter Patch by geoFeature", () => {
       "": "https://ontology.semantic-desk.top/garden#",
     });
 
-    // The query should have:
-    // 1. A CONSTRUCT pattern for geoFeature
+    // Filter lives in WHERE (subject subselect); shape need not project geoFeature.
     expect(query).toContain("CONSTRUCT");
-    expect(query.substring(0, query.indexOf("WHERE"))).toContain(":geoFeature");
-
-    // 2. A WHERE pattern that binds geoFeature to the specific IRI
     const wherePart = query.substring(query.indexOf("WHERE"));
-    expect(wherePart).toContain(":geoFeature");
+    expect(wherePart).toContain("geoFeature");
     expect(wherePart).toContain("25jy3nxgouo");
 
-    // 3. The filter should use the same variable in both CONSTRUCT and WHERE
-    // This ensures the filter is actually applied
     const constructPart = query.substring(
       query.indexOf("CONSTRUCT"),
       query.indexOf("WHERE"),

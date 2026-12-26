@@ -4,9 +4,10 @@
  * Tests filtering the main entity's properties using top-level where clauses
  */
 
-import { describe, test, expect } from "bun:test";
-import { JSONSchema7 } from "json-schema";
 import { buildTraversalSchema } from "@graviola/edb-graph-traversal";
+import { describe, expect, test } from "bun:test";
+import { JSONSchema7 } from "json-schema";
+
 import { traversalSchema2construct } from "./traversalSchema2construct";
 
 describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
@@ -42,6 +43,7 @@ describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
         normalized,
         {
           filterOptions,
+          rootSchema: schema,
           prefixMap: {
             "": "https://ontology.semantic-desk.top/garden#",
           },
@@ -191,13 +193,12 @@ describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
       const filterOptions = {
         where: {
           age: { gte: 18 }, // Filter main entity
+          friends: { some: { age: { gte: 21 } } }, // Parent constraint
         },
         include: {
           friends: {
             where: {
-              some: {
-                age: { gte: 21 }, // Filter related entities
-              },
+              age: { gte: 21 }, // Child projection filter (include.where)
             },
           },
         },
@@ -264,6 +265,7 @@ describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
         normalized,
         {
           filterOptions,
+          rootSchema: schema,
         },
       );
 
@@ -327,7 +329,7 @@ describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
       expect(result.wherePatterns).toBeDefined();
     });
 
-    test("handles WHERE on property that doesn't exist in schema", () => {
+    test("throws on WHERE property that doesn't exist in schema", () => {
       const schema: JSONSchema7 = {
         type: "object",
         properties: {
@@ -342,18 +344,16 @@ describe("traversalSchema2construct - Top-Level WHERE Filters", () => {
       };
 
       const normalized = buildTraversalSchema(schema, filterOptions);
-      const result = traversalSchema2construct(
-        "http://example.com/person1",
-        undefined,
-        normalized,
-        {
-          filterOptions,
-        },
-      );
-
-      // Should not crash - buildTraversalSchema might have removed the property
-      expect(result.constructPatterns).toBeDefined();
-      expect(result.wherePatterns).toBeDefined();
+      expect(() =>
+        traversalSchema2construct(
+          "http://example.com/person1",
+          undefined,
+          normalized,
+          {
+            filterOptions,
+          },
+        ),
+      ).toThrow(/nonExistent/);
     });
   });
 });

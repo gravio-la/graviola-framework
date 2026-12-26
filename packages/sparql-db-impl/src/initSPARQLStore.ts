@@ -7,6 +7,7 @@ import type {
 } from "@graviola/edb-global-types";
 import {
   bringDefinitionToTop,
+  defs,
   getInverseProperties,
 } from "@graviola/json-schema-utils";
 import { cleanJSONLD, defaultWalkerOptions } from "@graviola/jsonld-utils";
@@ -26,8 +27,8 @@ import {
   withDefaultPrefix,
   filterTypedDocuments,
   type TypedFilterOptions,
-  getEntitiesWithClassesByFilter as getEntitiesWithClassesByFilterImpl,
 } from "@graviola/sparql-schema";
+import { QueryParseError } from "@graviola/typed-query-types";
 import type { JSONSchema7 } from "json-schema";
 import {
   applyMetaStampingOnWrite,
@@ -674,12 +675,51 @@ export function initSPARQLDatastorePair(
     getEntitiesWithClassesByFilter: async <T = any>(
       options: TypedDocumentsSearchOptions<T> = {},
     ): Promise<Map<string, string[]>> => {
-      return await getEntitiesWithClassesByFilterImpl(constructFetch, {
-        where: options.where,
-        prefixMap: queryBuildOptions.prefixes || {},
-        defaultPrefix,
-        flavour: queryBuildOptions.sparqlFlavour,
-      });
+      // Per-type filterMany in parallel — replaces the deleted buildClassesQuery path.
+      const result = new Map<string, string[]>();
+      const perType = await Promise.all(
+        Object.keys(defs(rootSchema)).map(async (typeName) => {
+          const typeIRI = typeNameToTypeIRI(typeName);
+          const schema = listSchemaForType(typeName);
+          try {
+            const rows = await filterTypedDocuments<T>(
+              undefined,
+              typeIRI,
+              schema,
+              constructFetch,
+              {
+                ...defaultFilterOptions,
+                ...options,
+                select: { "@id": true } as never,
+                defaultPrefix,
+                queryBuildOptions,
+                typeName,
+                rootSchema,
+                flavour: queryBuildOptions.sparqlFlavour,
+                sparqlFeatures: queryBuildOptions.sparqlFeatures,
+                includeRelationsByDefault: false,
+              },
+            );
+            return { typeIRI, rows };
+          } catch (error) {
+            // Shared where may not apply to every type — skip only parse errors.
+            if (error instanceof QueryParseError) {
+              return { typeIRI, rows: [] as T[] };
+            }
+            throw error;
+          }
+        }),
+      );
+      for (const { typeIRI, rows } of perType) {
+        for (const row of rows) {
+          const iri = (row as { "@id"?: string })["@id"];
+          if (typeof iri !== "string") continue;
+          const existing = result.get(iri) ?? [];
+          if (!existing.includes(typeIRI)) existing.push(typeIRI);
+          result.set(iri, existing);
+        }
+      }
+      return result;
     },
     filterTypedDocument: async <T = any>(
       typeName: string,
@@ -748,22 +788,22 @@ export function initSPARQLDatastorePair(
         },
       };
 
+      const take = (options as { take?: number }).take ?? options.limit;
       const results = await filterTypedDocuments<T>(
         entityIRIs && entityIRIs.length > 0 ? entityIRIs : undefined,
         typeIRI,
         schema,
         constructFetch,
-        sparqlOptions,
+        {
+          ...sparqlOptions,
+          // Push LIMIT into the root subject subselect (no post-fetch cap).
+          take,
+          limit: take,
+        },
       );
-      // CONSTRUCT has no LIMIT yet; honour TypedDocumentsSearchOptions.limit
-      // with a post-fetch cap so filterMany({ limit }) matches the Store API.
-      const capped =
-        typeof options.limit === "number"
-          ? results.slice(0, options.limit)
-          : results;
       return statementMeta || effectiveMetaStamping
-        ? capped.map((document) => remapLoadedDocument(document) as T)
-        : capped;
+        ? results.map((document) => remapLoadedDocument(document) as T)
+        : results;
     },
     iterableImplementation: {
       listDocuments: (typeName, limit) => {

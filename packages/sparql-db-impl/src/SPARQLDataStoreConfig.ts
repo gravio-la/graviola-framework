@@ -24,7 +24,6 @@ export type SPARQLDefaultFilterOptions = Pick<
   | "maxRecursion"
   | "excludeJsonLdMetadata"
   | "defaultPaginationLimit"
-  | "filterValidationMode"
 >;
 
 export type StatementMetaStoreConfig = {

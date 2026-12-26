@@ -1,37 +1,33 @@
 /**
- * Filterable SPARQL query builder with filter validation
+ * Filterable SPARQL query builder
  *
- * This module provides a high-level API for building SPARQL CONSTRUCT queries
- * with full TypeScript type safety for filter options and optional runtime validation.
- *
- * Features:
- * - Type-safe WHERE filters (Prisma-style)
- * - Type-safe include patterns with pagination
- * - Runtime filter validation using ajv
- * - Complex nested filters and includes
- *
- * Pass a JSON Schema for the entity shape (same artifact as the rest of Graviola).
+ * Builds SPARQL CONSTRUCT queries from JSON Schema + Prisma-style filter options.
+ * WHERE clauses are parsed into a {@link FilterNode} (schema-driven) and emitted
+ * into a root subject subselect so the shape CONSTRUCT always uses the UNION form.
  */
 
-import type { JSONSchema7 } from "json-schema";
 import type {
-  Prefixes,
-  FilterValidationMode,
-  SPARQLFlavour,
-  SparqlFeatureFlags,
   IRIToStringFn,
+  Prefixes,
+  SparqlFeatureFlags,
+  SPARQLFlavour,
 } from "@graviola/edb-core-types";
-import type { InverseMap } from "@graviola/json-schema-utils";
 import { buildTraversalSchema } from "@graviola/edb-graph-traversal";
+import type { InverseMap } from "@graviola/json-schema-utils";
 import {
-  resolveEffectiveMaxRecursion,
+  type FilterNode,
   type IncludeTree,
+  parseWhere,
+  resolveEffectiveMaxRecursion,
+  type TypedGraphTraversalFilterOptions,
 } from "@graviola/typed-query-types";
-import { traversalSchema2construct } from "./traversalSchema2construct";
+import type { JSONSchema7 } from "json-schema";
+
+import { OptionalStringOrStringArray } from "@/base";
+
 import { buildSPARQLConstructQuery } from "./buildSPARQLConstructQuery";
 import type { ConstructResult } from "./traversalSchema2construct";
-import { OptionalStringOrStringArray } from "@/base";
-import { TypedGraphTraversalFilterOptions } from "@graviola/edb-core-types";
+import { traversalSchema2construct } from "./traversalSchema2construct";
 
 /**
  * Options for building filterable SPARQL queries
@@ -52,8 +48,6 @@ export interface BuildFilterableSPARQLQueryOptions<
   maxRecursion?: number;
   /** Properties to explicitly exclude from the query */
   excludedProperties?: string[];
-  /** Runtime validation mode for filters (from core-types) */
-  filterValidationMode?: FilterValidationMode;
   /** Engine profile id (resolved to features via resolveSparqlFeatures) */
   flavour?: SPARQLFlavour;
   /** Partial feature overrides merged on top of the flavour defaults */
@@ -65,6 +59,10 @@ export interface BuildFilterableSPARQLQueryOptions<
   /** Full schema document (for `$ref` / inverse resolution). Defaults to `schema`. */
   rootSchema?: JSONSchema7;
   typeIRItoTypeName?: IRIToStringFn;
+  /** Root-level take (LIMIT). Alias of `limit` on StoreDocumentsSearchOptions. */
+  take?: number;
+  limit?: number;
+  skip?: number;
 }
 
 /**
@@ -77,52 +75,14 @@ export interface TypedSPARQLQueryResult {
   constructResult: ConstructResult;
   /** The traversal schema used */
   traversalSchema: any;
+  /** Parsed filter IR (undefined when no where was given) */
+  filterNode?: FilterNode;
 }
 
 /**
- * Build a SPARQL CONSTRUCT query from JSON Schema with optional filter validation
+ * Build a SPARQL CONSTRUCT query from JSON Schema with typed filter options.
  *
- * This is the main entry point for building SPARQL queries with typed filter options.
- * It combines schema preparation, filter validation, and query generation.
- * Supports both single and multiple subject IRIs for batch queries.
- *
- * @template T - Document shape used to type filter options (caller-supplied)
- * @param subjectIRI - The IRI(s) of the subject(s) to query (single IRI or array)
- * @param typeIRIs - The type IRI(s) for the entities (can be undefined)
- * @param schema - JSON Schema for the data structure
- * @param options - Type-safe filter options (select, include, where, etc.)
- * @returns Complete SPARQL query with metadata
- *
- * @throws {Error} If filterValidationMode is 'throw' and filters are invalid
- *
- * @example
- * ```typescript
- * import { buildFilterableSPARQLQuery } from '@graviola/sparql-schema';
- * import type { JSONSchema7 } from 'json-schema';
- *
- * const personSchema: JSONSchema7 = { ... };
- *
- * const result = buildFilterableSPARQLQuery<Person>(
- *   'http://example.com/person/1',
- *   'http://example.com/Person',
- *   personSchema,
- *   {
- *     select: { name: true, age: true },
- *     include: {
- *       friends: { take: 10, orderBy: { name: 'asc' } }
- *     },
- *     where: {
- *       age: { gte: 18 },
- *       email: { endsWith: '@example.com' }
- *     },
- *     filterValidationMode: 'throw',
- *     prefixMap: { '': 'http://example.com/' },
- *     flavour: 'oxigraph'
- *   }
- * );
- *
- * console.log(result.query);
- * ```
+ * @throws {QueryParseError} If the where clause is invalid against the schema
  */
 export function buildFilterableSPARQLQuery<T = any>(
   subjectIRI: OptionalStringOrStringArray,
@@ -134,13 +94,17 @@ export function buildFilterableSPARQLQuery<T = any>(
     prefixMap = {},
     maxRecursion: explicitMaxRecursion,
     excludedProperties = [],
-    filterValidationMode,
     flavour,
     sparqlFeatures,
     typeName,
     inverseMap,
     rootSchema,
     typeIRItoTypeName,
+    take,
+    limit,
+    skip,
+    orderBy,
+    where,
     ...filterOptions
   } = options;
 
@@ -150,14 +114,27 @@ export function buildFilterableSPARQLQuery<T = any>(
   });
 
   const jsonSchema: JSONSchema7 = schema;
+  const effectiveRoot = rootSchema ?? jsonSchema;
 
-  // This applies select, include, omit, and validates WHERE filters
+  // Parse where against the schema — throws QueryParseError on unknown keys /
+  // invalid operators. Shape projection does NOT see `where`, so a filter on a
+  // relation no longer pulls that relation into the CONSTRUCT.
+  const filterNode =
+    where != null
+      ? parseWhere(where, jsonSchema, {
+          typeName,
+          inverseMap,
+          rootSchema: effectiveRoot,
+        })
+      : undefined;
+
   const traversalSchema = buildTraversalSchema(jsonSchema, {
     ...filterOptions,
-    filterValidationMode,
+    // where deliberately omitted from projection
   });
 
-  // Pass filter options through context for nested query construction
+  const effectiveTake = take ?? limit;
+
   const constructResult = traversalSchema2construct(
     subjectIRI,
     typeIRIs,
@@ -166,13 +143,20 @@ export function buildFilterableSPARQLQuery<T = any>(
       prefixMap,
       maxRecursion,
       excludedProperties,
-      filterOptions,
+      filterOptions: {
+        ...filterOptions,
+        // include.where still travels with include for nested child filters
+      },
       flavour,
       sparqlFeatures,
       typeName,
       inverseMap,
-      rootSchema: rootSchema ?? jsonSchema,
+      rootSchema: effectiveRoot,
       typeIRItoTypeName,
+      filterNode,
+      take: effectiveTake,
+      skip,
+      orderBy,
     },
   );
 
@@ -182,5 +166,6 @@ export function buildFilterableSPARQLQuery<T = any>(
     query,
     constructResult,
     traversalSchema,
+    filterNode,
   };
 }

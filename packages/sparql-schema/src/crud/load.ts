@@ -3,21 +3,31 @@ import {
   SPARQLQueryOptions,
   WalkerOptions,
 } from "@graviola/edb-core-types";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
-import { Dataset, DatasetCore } from "@rdfjs/types";
+import { DatasetCore } from "@rdfjs/types";
 import { JSONSchema7 } from "json-schema";
 import { JsonLdContext } from "jsonld-context-parser";
 
-import { makeSPARQLConstructQuery } from "@/crud/makeSPARQLConstructQuery";
+import { filterTypedDocuments } from "@/integration/filterTypedDocument";
 
 type LoadOptions = SPARQLCRUDOptions & {
   walkerOptions?: Partial<WalkerOptions>;
   jsonldContext?: JsonLdContext;
+  includeRelationsByDefault?: boolean;
+  maxRecursion?: number;
+  typeName?: string;
+  rootSchema?: JSONSchema7;
 };
 
 export type LoadResult = {
   document: any;
 };
+
+/**
+ * Load a single entity by IRI.
+ *
+ * Delegates to {@link filterTypedDocuments} so loadOne and filterOne share the
+ * same CONSTRUCT → extractFromGraph pipeline (no empty nested-object shells).
+ */
 export const load = async (
   entityIRI: string,
   typeIRI: string | undefined,
@@ -28,24 +38,37 @@ export const load = async (
   ) => Promise<DatasetCore>,
   options: LoadOptions,
 ): Promise<LoadResult> => {
-  const { walkerOptions, jsonldContext, ...crudOptions } = options;
-  const constructQuery = makeSPARQLConstructQuery(
+  const {
+    walkerOptions,
+    jsonldContext: _jsonldContext,
+    includeRelationsByDefault,
+    maxRecursion,
+    typeName,
+    rootSchema,
+    defaultPrefix,
+    queryBuildOptions,
+    ...rest
+  } = options;
+
+  const results = await filterTypedDocuments(
     entityIRI,
     typeIRI,
     schema,
-    crudOptions,
+    (query) =>
+      constructFetch(query, { queryKey: "sparql-schema:loadDocument" }),
+    {
+      ...rest,
+      defaultPrefix,
+      queryBuildOptions,
+      typeName,
+      rootSchema: rootSchema ?? schema,
+      walkerOptions,
+      maxRecursion: maxRecursion ?? walkerOptions?.maxRecursion,
+      includeRelationsByDefault: includeRelationsByDefault ?? true,
+    },
   );
-  const ds = await constructFetch(constructQuery, {
-    queryKey: "sparql-schema:loadDocument",
-  });
-  const document = traverseGraphExtractBySchema(
-    options.defaultPrefix,
-    entityIRI,
-    ds as Dataset,
-    schema,
-    walkerOptions,
-  );
+
   return {
-    document,
+    document: results[0] ?? null,
   };
 };
