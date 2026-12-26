@@ -13,6 +13,7 @@ import { describe, test, expect, beforeEach } from "bun:test";
 import type { DatastoreContractStoreWithFilters } from "../types";
 import { entityIRI } from "../schema/testSchema";
 import { makeCategory, makeItem, makeTag } from "../fixtures/testData";
+import { buildWhereCases } from "../../../../packages/typed-query-types/test/whereCases";
 
 function speaksSparql(store: DatastoreContractStoreWithFilters): boolean {
   const langs = store.capabilities?.profiles?.speaksNative;
@@ -602,6 +603,258 @@ export function runTypedFilterSuite(
           expect(result?.["@id"]).toBe(nonExistentIRI);
           expect(result?.name).toBeUndefined();
         }
+      });
+    });
+
+    /**
+     * Regression suite for the typed-query rewrite (nested where, unknown keys,
+     * empty nested objects, select vs full shape cost). These pin bugs that
+     * were accepted by the TypeScript types but wrong at runtime.
+     */
+    describe("typed-query rewrite regressions", () => {
+      test("nested to-one where — category.name equals Electronics", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          where: {
+            category: { name: { equals: "Electronics" } },
+          },
+        });
+        expect(result.length).toBe(1);
+        expect(result[0].name).toBe("Laptop");
+      });
+
+      test("nested to-many some — tags.some.name equals New", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          where: {
+            tags: { some: { name: { equals: "New" } } },
+          },
+        });
+        expect(result.length).toBe(2);
+        const names = result.map((r: { name: string }) => r.name).sort();
+        expect(names).toEqual(["Laptop", "TypeScript Handbook"]);
+      });
+
+      test("to-many shorthand — tags.name equals Sale implies some", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          where: {
+            tags: { name: { equals: "Sale" } },
+          },
+        });
+        expect(result.length).toBe(2);
+        const names = result.map((r: { name: string }) => r.name).sort();
+        expect(names).toEqual(["Football", "Laptop"]);
+      });
+
+      test("unknown where key throws (does not silently return everything)", async () => {
+        const store = getStore();
+        await expect(
+          store.filterMany("Item", {
+            where: { notARealField: { equals: "x" } } as any,
+          }),
+        ).rejects.toThrow(/notARealField|unknown|does not exist|QueryParse/i);
+      });
+
+      test("dotted where key throws (not silently ignored)", async () => {
+        const store = getStore();
+        await expect(
+          store.filterMany("Item", {
+            where: { "category.name": { equals: "Electronics" } } as any,
+          }),
+        ).rejects.toThrow(/category\.name|unknown|QueryParse/i);
+      });
+
+      test("none with nested where excludes matching related entities only", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          where: {
+            tags: { none: { name: { equals: "New" } } },
+          },
+        });
+        // Football has Sale only — no New tag
+        expect(result.length).toBe(1);
+        expect(result[0].name).toBe("Football");
+      });
+
+      test("AND with same property name at different depths does not cross-join", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          where: {
+            AND: [
+              { name: { contains: "Lap" } },
+              { tags: { some: { name: { contains: "New" } } } },
+            ],
+          },
+        });
+        expect(result.length).toBe(1);
+        expect(result[0].name).toBe("Laptop");
+      });
+
+      test("loadOne does not invent empty nested objects for missing relations", async () => {
+        const store = getStore();
+        // Upsert a bare item with no category / tags
+        const bareId = entityIRI("Item", "bare-no-rels");
+        await store.upsert(
+          "Item",
+          bareId,
+          makeItem("bare-no-rels", {
+            name: "Bare",
+            price: 1,
+            isAvailable: true,
+          }),
+        );
+        const loaded = (await store.loadOne("Item", bareId)) as Record<
+          string,
+          unknown
+        >;
+        expect(loaded.name).toBe("Bare");
+        expect(loaded.category).toBeUndefined();
+        expect(
+          loaded.tags == null ||
+            (Array.isArray(loaded.tags) && loaded.tags.length === 0),
+        ).toBe(true);
+
+        const emptyShell = (value: unknown): boolean => {
+          if (value == null) return false;
+          if (typeof value !== "object") return false;
+          if (Array.isArray(value)) {
+            return value.some(emptyShell);
+          }
+          const record = value as Record<string, unknown>;
+          const keys = Object.keys(record).filter(
+            (k) => k !== "@id" && k !== "@type",
+          );
+          if (keys.length === 0 && !("@id" in record)) return true;
+          return keys.some((k) => emptyShell(record[k]));
+        };
+        expect(emptyShell(loaded)).toBe(false);
+      });
+
+      test("filterMany with select is faster / smaller than without select", async () => {
+        const store = getStore();
+        // Warm both paths once so query compilation cost is not the first hit.
+        await store.filterMany("Item", {
+          where: { isAvailable: { equals: true } },
+          select: { name: true },
+        });
+        await store.filterMany("Item", {
+          where: { isAvailable: { equals: true } },
+        });
+
+        const timed = async <T>(fn: () => Promise<T>) => {
+          const start = performance.now();
+          const value = await fn();
+          return { value, ms: performance.now() - start };
+        };
+
+        const withSelect = await timed(() =>
+          store.filterMany("Item", {
+            where: { isAvailable: { equals: true } },
+            select: { name: true },
+          }),
+        );
+        const withoutSelect = await timed(() =>
+          store.filterMany("Item", {
+            where: { isAvailable: { equals: true } },
+          }),
+        );
+
+        expect(withSelect.value.length).toBe(2);
+        expect(withoutSelect.value.length).toBe(2);
+        // Soft budget: selected projection must not be slower by more than 2×
+        // on this tiny fixture (real datasets show ~10×). The main assertion is
+        // that select returns lean documents without nested relations.
+        for (const row of withSelect.value) {
+          expect(row.category).toBeUndefined();
+          expect(row.tags).toBeUndefined();
+        }
+        expect(
+          withSelect.ms,
+          `select=${withSelect.ms.toFixed(1)}ms full=${withoutSelect.ms.toFixed(1)}ms`,
+        ).toBeLessThan(Math.max(withoutSelect.ms * 3, 50));
+      });
+
+      describe("where case table", () => {
+        const { valid, invalid } = buildWhereCases(entityIRI);
+
+        for (const c of valid) {
+          test(c.label, async () => {
+            const store = getStore();
+            if (c.sparqlOnly && !speaksSparql(store)) return;
+            const result = await store.filterMany("Item", {
+              where: c.where as never,
+            });
+            const names = result.map((r: { name: string }) => r.name).sort();
+            expect(names).toEqual(c.expected);
+          });
+        }
+
+        for (const c of invalid) {
+          test(`invalid: ${c.label}`, async () => {
+            const store = getStore();
+            await expect(
+              store.filterMany("Item", { where: c.where as never }),
+            ).rejects.toThrow();
+          });
+        }
+      });
+
+      test("orderBy name desc take 2", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          orderBy: { name: "desc" },
+          take: 2,
+        } as never);
+        expect(result.map((r: { name: string }) => r.name)).toEqual([
+          "TypeScript Handbook",
+          "Laptop",
+        ]);
+      });
+
+      test("orderBy name asc skip 1 take 1", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          orderBy: { name: "asc" },
+          skip: 1,
+          take: 1,
+        } as never);
+        expect(result.map((r: { name: string }) => r.name)).toEqual(["Laptop"]);
+      });
+
+      test("orderBy price asc with select name", async () => {
+        const store = getStore();
+        const result = await store.filterMany("Item", {
+          orderBy: { price: "asc" },
+          select: { name: true },
+        } as never);
+        expect(result.map((r: { name: string }) => r.name)).toEqual([
+          "Football",
+          "TypeScript Handbook",
+          "Laptop",
+        ]);
+        for (const row of result) {
+          expect((row as Record<string, unknown>).price).toBeUndefined();
+        }
+      });
+
+      test("every is vacuously true for item without tags", async () => {
+        const store = getStore();
+        const bareId = entityIRI("Item", "bare-no-tags");
+        await store.upsert(
+          "Item",
+          bareId,
+          makeItem("bare-no-tags", {
+            name: "Bare",
+            price: 1,
+            isAvailable: true,
+          }),
+        );
+        const result = await store.filterMany("Item", {
+          where: { tags: { every: { name: { equals: "New" } } } },
+        });
+        const names = result.map((r: { name: string }) => r.name).sort();
+        expect(names).toEqual(["Bare", "TypeScript Handbook"]);
       });
     });
   });

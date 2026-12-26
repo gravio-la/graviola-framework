@@ -152,7 +152,8 @@ export function runCalcEngineRealStoreSuite(
         { rootIRIs: [GARDEN_IRI] },
       );
 
-      expect(result.queriesIssued).toBe(1);
+      // 1 filterMany + 1 loadOne deepen for the single root (plan.depth > 0)
+      expect(result.queriesIssued).toBe(2);
       expect(result.values.length).toBe(1);
       const garden = result.values[0] as Record<string, any>;
       expect(garden.total_billable).toBe(gardenFeeExpected.gardenTotalBillable);

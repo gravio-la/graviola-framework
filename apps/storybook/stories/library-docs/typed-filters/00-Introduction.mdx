@@ -13,18 +13,28 @@ into in-browser Oxigraph — no extraction pipeline runs in Storybook or CI.
 
 ## Pipeline (what each story shows)
 
-<Mermaid chart={`flowchart LR
-  A["1 Filter<br/>where + include"] --> B["2 SPARQL<br/>CONSTRUCT"]
-  B --> C["3 Raw result<br/>typed JSON-LD"]
-  C --> D["4 Table<br/>SemanticTableView"]
-`} />
+<Mermaid
+  chart={`flowchart LR
+  A["1 where object"] --> P["parseWhere<br/>FilterNode"]
+  P --> B["filterToSparql<br/>+ shape CONSTRUCT"]
+  B --> C["extractFromGraph<br/>typed JSON-LD"]
+  C --> D["Table<br/>SemanticTableView"]
+`}
+/>
 
-| Column | Source |
-| --- | --- |
-| Filter | The options object you pass to `filterMany` / `buildFilterableSPARQLQuery` |
-| Generated SPARQL | Pure function `buildFilterableSPARQLQuery` from `@graviola/sparql-schema` |
-| Raw result | `dataStore.filterMany(typeName, options)` over LocalOxigraph |
-| Table | Headless `SemanticTableView` + `composeJsonLdColumns` (`rowShape: jsonld`) |
+| Column           | Source                                                                           |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Filter           | `QueryArgs` (`where` / `select` / `include` / `take` / `skip` / `orderBy`)       |
+| Parse            | Schema-driven `parseWhere` → `FilterNode` (unknown keys throw `QueryParseError`) |
+| Generated SPARQL | `buildFilterableSPARQLQuery` — filter subselect + UNION shape                    |
+| Raw result       | `dataStore.filterMany(typeName, options)` over LocalOxigraph                     |
+| Table            | Headless `SemanticTableView` + `composeJsonLdColumns` (`rowShape: jsonld`)       |
+
+**Behaviour notes**
+
+- Nested relation filters (`{ category: { name: … } }`) are schema-driven; they no longer throw “Unknown filter operator”.
+- `include.<rel>.where` filters included children only; use a top-level `some` to drop parents without a match.
+- Relations inside embedded value objects follow the root default (omitted unless included).
 
 **Why JSON-LD tables (not SPARQL SELECT bindings)?** Typed filters are a CONSTRUCT →
 graph-traversal path. Nested `include`d relations only exist in the typed documents.
@@ -32,14 +42,14 @@ SELECT flat bindings are a separate query path and cannot show those nests.
 
 ## Dataset provenance
 
-| | |
-| --- | --- |
-| Generator | `apps/sample-data` (`bun run sample:geo`) |
-| Fixture package | `@graviola/sample-data-geo` (committed Turtle string) |
-| Domain | Cities & parent places in Saxony / Saxony-Anhalt / Brandenburg |
-| Counts | **127** `City`, **112** `Place`, **196** with `population`, **17+** names containing `burg` |
-| Vocab | `http://ontologies.gra.one/samples/geo#` |
-| Instances | `http://ontologies.gra.one/samples/geo/{Type}/{QID}` |
+|                 |                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| Generator       | `apps/sample-data` (`bun run sample:geo`)                                                   |
+| Fixture package | `@graviola/sample-data-geo` (committed Turtle string)                                       |
+| Domain          | Cities & parent places in Saxony / Saxony-Anhalt / Brandenburg                              |
+| Counts          | **127** `City`, **112** `Place`, **196** with `population`, **17+** names containing `burg` |
+| Vocab           | `http://ontologies.gra.one/samples/geo#`                                                    |
+| Instances       | `http://ontologies.gra.one/samples/geo/{Type}/{QID}`                                        |
 
 After regenerating Turtle:
 
