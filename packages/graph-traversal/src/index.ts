@@ -12,7 +12,12 @@ export {
   type ExtractionContext,
   type PaginationMetadata,
 } from "./extractor";
-export { applyIncludeOrderByAndSlice, normalizeOrderBy } from "./applyOrderBy";
+export {
+  applyIncludeOrderByAndSlice,
+  compareByOrderBy,
+  normalizeOrderBy,
+  sortObjectArrayByOrderBy,
+} from "./applyOrderBy";
 export {
   isNestedFilterOptions,
   extractNestedFilterOptions,

@@ -1,15 +1,7 @@
 /**
- * Filter validation utilities
- *
- * Provides runtime validation for WHERE clauses using ajv
- * to ensure filters match schema types and use valid operators
+ * Schema helpers used by traversal (type inference for properties).
+ * Runtime where validation is {@link parseWhere} in `@graviola/typed-query-types`.
  */
-
-export {
-  validateFilter,
-  type FilterValidationError,
-  type FilterValidationResult,
-} from "./filterValidator";
 
 export {
   getSchemaTypeForProperty,

@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
-import type { JSONSchema7 } from "json-schema";
 import type { GraphTraversalFilterOptions } from "@graviola/edb-core-types";
 import { bringDefinitionToTop } from "@graviola/json-schema-utils";
+import { describe, expect, test } from "bun:test";
+import type { JSONSchema7 } from "json-schema";
+
 import { buildTraversalSchema } from "./index";
 
 describe("buildTraversalSchema - integration tests", () => {
@@ -150,7 +151,8 @@ describe("buildTraversalSchema - integration tests", () => {
     expect(Object.keys(normalized.properties || {})).toEqual(["id", "title"]);
   });
 
-  test("select retains properties referenced only in root where (e.g. amenities.some)", () => {
+  test("select does not pull where-only properties into the shape", () => {
+    // Filter lives in the root subselect; the CONSTRUCT shape is independent.
     const schema: JSONSchema7 = {
       type: "object",
       properties: {
@@ -187,16 +189,8 @@ describe("buildTraversalSchema - integration tests", () => {
       includeRelationsByDefault: false,
     } as GraphTraversalFilterOptions);
 
-    expect(Object.keys(normalized.properties || {})).toEqual([
-      "name",
-      "slug",
-      "amenities",
-    ]);
-    const amenities = normalized.properties?.amenities as JSONSchema7;
-    const items = (
-      Array.isArray(amenities.items) ? amenities.items[0] : amenities.items
-    ) as JSONSchema7;
-    expect(items.properties?.amenityType).toBeDefined();
+    expect(Object.keys(normalized.properties || {})).toEqual(["name", "slug"]);
+    expect(normalized.properties).not.toHaveProperty("amenities");
   });
 
   test("realistic photo metadata schema with EXIF relationships", () => {
@@ -965,7 +959,9 @@ describe("buildTraversalSchema - integration tests", () => {
     expect(items.properties).not.toHaveProperty("parent");
   });
 
-  test("root where keeps relationship for filtering without include", () => {
+  test("root where does not force relationship into the shape without include", () => {
+    // With Prisma-like defaults, relations are omitted unless included.
+    // Filtering on partOf happens in the subject subselect, not the shape.
     const schema: JSONSchema7 = {
       type: "object",
       properties: {
@@ -984,10 +980,11 @@ describe("buildTraversalSchema - integration tests", () => {
     };
 
     const normalized = buildTraversalSchema(schema, {
+      includeRelationsByDefault: false,
       where: { partOf: { "@id": "http://example.org/p1" } },
     });
 
     expect(normalized.properties).toHaveProperty("name");
-    expect(normalized.properties).toHaveProperty("partOf");
+    expect(normalized.properties).not.toHaveProperty("partOf");
   });
 });

@@ -6,13 +6,14 @@
  * what the type system prevents.
  */
 
-import { describe, it, expect } from "bun:test";
+import { describe, expect, it } from "bun:test";
+
 import type {
-  TypedWhereInput,
-  TypedIncludePattern,
-  TypedSelectPattern,
-  TypedOmitPattern,
   TypedGraphTraversalFilterOptions,
+  TypedIncludePattern,
+  TypedOmitPattern,
+  TypedSelectPattern,
+  TypedWhereInput,
 } from "./typed-filters";
 
 // Define test types
@@ -204,7 +205,6 @@ describe("Type-safe filter patterns", () => {
           age: { gte: 18 },
           verified: { equals: true },
         },
-        filterValidationMode: "warn",
         includeRelationsByDefault: false,
       };
 
