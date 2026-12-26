@@ -3,7 +3,7 @@ import type { JSONSchema7 } from "json-schema";
 import { bringDefinitionToTop, defs } from "@graviola/json-schema-utils";
 import { rdf } from "@tpluscode/rdf-ns-builders";
 import df from "@rdfjs/data-model";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
+import { extractFromGraph } from "@graviola/edb-graph-traversal";
 import {
   IRIToStringFn,
   SPARQLCRUDOptions,
@@ -37,12 +37,19 @@ export const processAllDocumentsFromDataset = async (
       if (subjects.has(entityIRI)) continue; // skip
       subjects.add(q.subject.value);
       const schema = bringDefinitionToTop(rootSchema, typeName);
-      const document = traverseGraphExtractBySchema(
-        options.defaultPrefix,
+      const document = extractFromGraph(
         entityIRI,
         ds as Dataset,
         schema,
-        walkerOptions,
+        {
+          ...walkerOptions,
+          includeRelationsByDefault:
+            (walkerOptions as { includeRelationsByDefault?: boolean })
+              .includeRelationsByDefault ?? true,
+          omitEmptyObjects: walkerOptions?.omitEmptyObjects ?? true,
+          omitEmptyArrays: walkerOptions?.omitEmptyArrays ?? true,
+        },
+        options.defaultPrefix,
       );
       await onDocument(entityIRI, typeIRI, document);
     }

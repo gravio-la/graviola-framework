@@ -1,5 +1,5 @@
 import type { WalkerOptions } from "@graviola/edb-core-types";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
+import { extractFromGraph } from "@graviola/edb-graph-traversal";
 import { bringDefinitionToTop, defs } from "@graviola/json-schema-utils";
 import { jsonld2DataSet } from "@graviola/jsonld-utils";
 import type { JSONSchema7 } from "json-schema";
@@ -166,12 +166,19 @@ export const stageRdfIntoChangeSet = async (
   for (const [entityIRI, typeIRI] of typedEntities) {
     const typeName = typeIRI.substring(baseIRI.length);
     const typeSchema = bringDefinitionToTop(schema, typeName) as JSONSchema7;
-    const document = traverseGraphExtractBySchema(
-      baseIRI,
+    const document = extractFromGraph(
       entityIRI,
       store,
       typeSchema,
-      walkerOptions ?? {},
+      {
+        ...(walkerOptions ?? {}),
+        includeRelationsByDefault:
+          (walkerOptions as { includeRelationsByDefault?: boolean } | undefined)
+            ?.includeRelationsByDefault ?? true,
+        omitEmptyObjects: walkerOptions?.omitEmptyObjects ?? true,
+        omitEmptyArrays: walkerOptions?.omitEmptyArrays ?? true,
+      },
+      baseIRI,
     );
     documents.set(
       entityIRI,

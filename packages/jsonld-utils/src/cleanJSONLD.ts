@@ -1,6 +1,6 @@
 import type { NamedEntityData, WalkerOptions } from "@graviola/edb-core-types";
 import { filterUndefOrNull } from "@graviola/edb-core-utils";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
+import { extractFromGraph } from "@graviola/edb-graph-traversal";
 import {
   definitionNameFromRef,
   effectiveInverseMap,
@@ -326,15 +326,22 @@ export const cleanJSONLD = async (
     throw new Error("Cannot convert JSONLD to dataset", { cause: e });
   }
   try {
-    const res = traverseGraphExtractBySchema(
-      defaultPrefix,
+    const res = extractFromGraph(
       entityIRI,
       ds as Dataset,
       prepareSchema(schema, removeInverseProperties, {
         typeName,
         inverseMap,
       }),
-      walkerOptions,
+      {
+        ...walkerOptions,
+        includeRelationsByDefault:
+          (walkerOptions as { includeRelationsByDefault?: boolean })
+            .includeRelationsByDefault ?? true,
+        omitEmptyObjects: walkerOptions.omitEmptyObjects ?? true,
+        omitEmptyArrays: walkerOptions.omitEmptyArrays ?? true,
+      },
+      defaultPrefix,
     );
     return keepContext && finalJsonldContext
       ? { ...res, "@context": finalJsonldContext }

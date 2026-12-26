@@ -1,5 +1,5 @@
 import type { WalkerOptions } from "@graviola/edb-core-types";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
+import { extractFromGraph } from "@graviola/edb-graph-traversal";
 import { bringDefinitionToTop } from "@graviola/json-schema-utils";
 import { DataFactory, Store } from "n3";
 import type { JSONSchema7 } from "json-schema";
@@ -82,15 +82,20 @@ export const createOverlayStore = (
   const traverseLoadDocument = (typeName: string, entityIRI: string) => {
     const typeSchema = bringDefinitionToTop(schema, typeName) as JSONSchema7;
     const union = buildUnionStore(changeSet.dataset as Store, hydrationStore);
-    return traverseGraphExtractBySchema(
-      defaultPrefix,
+    return extractFromGraph(
       entityIRI,
       union,
       typeSchema,
       {
         ...walkerOptions,
         maxRecursion: walkerOptions?.maxRecursion,
+        includeRelationsByDefault:
+          (walkerOptions as { includeRelationsByDefault?: boolean } | undefined)
+            ?.includeRelationsByDefault ?? true,
+        omitEmptyObjects: walkerOptions?.omitEmptyObjects ?? true,
+        omitEmptyArrays: walkerOptions?.omitEmptyArrays ?? true,
       },
+      defaultPrefix,
     );
   };
 

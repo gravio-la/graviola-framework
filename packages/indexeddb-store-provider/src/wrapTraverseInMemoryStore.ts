@@ -4,7 +4,7 @@ import type {
   WalkerOptions,
 } from "@graviola/edb-core-types";
 import type { CountAndIterable, QueryType } from "@graviola/edb-global-types";
-import { traverseGraphExtractBySchema } from "@graviola/edb-graph-traversal";
+import { extractFromGraph } from "@graviola/edb-graph-traversal";
 import { bringDefinitionToTop } from "@graviola/json-schema-utils";
 import type { DatasetCore } from "@rdfjs/types";
 import { findEntityByClass } from "@graviola/sparql-schema";
@@ -39,7 +39,7 @@ export type WrapInMemoryTraverseStoreOptions = {
 
 /**
  * Layer on {@link SparqlStore} backed by an in-memory `DatasetCore` (same graph Comunica uses):
- * replaces CONSTRUCT-backed single reads with `traverseGraphExtractBySchema`, and optionally substitutes a narrow
+ * replaces CONSTRUCT-backed single reads with `extractFromGraph`, and optionally substitutes a narrow
  * default `fields` list for flat SELECT listings (`narrowFlatSelectFields`) when callers do not specify fields explicitly.
  *
  * Implemented in `@graviola/indexeddb-store-provider` so `@graviola/sparql-db-impl` stays unchanged.
@@ -63,15 +63,20 @@ export function wrapSparqlStoreWithInMemoryTraverseLoad<
 
   const traverseLoadDocument = (typeName: string, entityIRI: string) => {
     const schema = bringDefinitionToTop(rootSchema, typeName) as JSONSchema7;
-    return traverseGraphExtractBySchema(
-      defaultPrefix,
+    return extractFromGraph(
       entityIRI,
       traversableDataset,
       schema,
       {
         ...walkerOptions,
         maxRecursion: walkerOptions?.maxRecursion,
+        includeRelationsByDefault:
+          (walkerOptions as { includeRelationsByDefault?: boolean } | undefined)
+            ?.includeRelationsByDefault ?? true,
+        omitEmptyObjects: walkerOptions?.omitEmptyObjects ?? true,
+        omitEmptyArrays: walkerOptions?.omitEmptyArrays ?? true,
       },
+      defaultPrefix,
     );
   };
 
