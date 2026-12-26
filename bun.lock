@@ -27,7 +27,7 @@
     },
     "apps/calc-worker": {
       "name": "calc-worker",
-      "version": "0.1.5",
+      "version": "0.1.7",
       "dependencies": {
         "@graviola/calc-fixtures": "workspace:*",
         "@graviola/calc-worker": "workspace:*",
@@ -46,7 +46,7 @@
     },
     "apps/datastore-tests": {
       "name": "@graviola/datastore-tests",
-      "version": "0.1.10",
+      "version": "0.1.12",
       "dependencies": {
         "@graviola/calc-engine": "workspace:*",
         "@graviola/calc-fixtures": "workspace:*",
@@ -110,7 +110,7 @@
     },
     "apps/microvm-configurator": {
       "name": "@graviola/microvm-configurator",
-      "version": "0.1.3",
+      "version": "0.1.5",
       "dependencies": {
         "@codemirror/autocomplete": "^6.18.6",
         "@codemirror/commands": "^6.8.0",
@@ -175,7 +175,7 @@
     },
     "apps/storybook": {
       "name": "@graviola/storybook",
-      "version": "0.0.12",
+      "version": "0.0.14",
       "dependencies": {
         "@chenfengyuan/datepicker": "^1.0.10",
         "@ebay/nice-modal-react": "^1.2.13",
@@ -261,7 +261,7 @@
     },
     "apps/testapp": {
       "name": "testapp",
-      "version": "0.0.25",
+      "version": "0.0.27",
       "dependencies": {
         "@ebay/nice-modal-react": "^1.2.11",
         "@emotion/react": "catalog:",
@@ -335,7 +335,7 @@
     },
     "packages/advanced-components": {
       "name": "@graviola/edb-advanced-components",
-      "version": "1.7.10",
+      "version": "1.7.12",
       "dependencies": {
         "@graviola/data-mapping-hooks": "workspace:*",
         "@graviola/edb-basic-components": "workspace:*",
@@ -433,7 +433,7 @@
     },
     "packages/basic-components": {
       "name": "@graviola/edb-basic-components",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "dependencies": {
         "@graviola/edb-state-hooks": "workspace:*",
       },
@@ -614,7 +614,7 @@
     },
     "packages/data-mapping-hooks": {
       "name": "@graviola/data-mapping-hooks",
-      "version": "1.3.10",
+      "version": "1.3.11",
       "dependencies": {
         "@graviola/edb-data-mapping": "workspace:*",
         "@graviola/edb-state-hooks": "workspace:*",
@@ -636,7 +636,7 @@
     },
     "packages/debug-utils": {
       "name": "@graviola/edb-debug-utils",
-      "version": "1.4.10",
+      "version": "1.4.11",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/edb-state-hooks": "workspace:*",
@@ -666,7 +666,7 @@
     },
     "packages/detail-renderer": {
       "name": "@graviola/edb-detail-renderer",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -775,7 +775,7 @@
     },
     "packages/edb-import-demo-schema": {
       "name": "@graviola/edb-import-demo-schema",
-      "version": "0.2.5",
+      "version": "0.2.7",
       "dependencies": {
         "@graviola/data-mapping-hooks": "workspace:*",
         "@graviola/edb-authorities": "workspace:*",
@@ -797,7 +797,7 @@
     },
     "packages/edb-import-staging": {
       "name": "@graviola/edb-import-staging",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "dependencies": {
         "@graviola/data-mapping-hooks": "workspace:*",
         "@graviola/edb-core-types": "workspace:*",
@@ -820,7 +820,7 @@
     },
     "packages/entity-embed": {
       "name": "@graviola/entity-embed",
-      "version": "0.2.3",
+      "version": "0.2.5",
       "dependencies": {
         "@graviola/edb-advanced-components": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -849,7 +849,7 @@
     },
     "packages/entity-finder": {
       "name": "@graviola/entity-finder",
-      "version": "1.5.10",
+      "version": "1.5.11",
       "dependencies": {
         "@graviola/data-mapping-hooks": "workspace:*",
         "@graviola/edb-basic-components": "workspace:*",
@@ -934,7 +934,7 @@
         "typescript": "^5.8.2",
       },
       "peerDependencies": {
-        "@graviola/edb-state-hooks": "workspace:*",
+        "@graviola/edb-state-hooks": "workspace:^",
         "@mui/icons-material": "catalog:mui",
         "@mui/material": "catalog:mui",
         "@tanstack/react-query": "^5",
@@ -1024,7 +1024,7 @@
     },
     "packages/form-renderer/basic-renderer": {
       "name": "@graviola/edb-basic-renderer",
-      "version": "4.2.9",
+      "version": "4.2.10",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/edb-state-hooks": "workspace:*",
@@ -1088,7 +1088,7 @@
     },
     "packages/form-renderer/linked-data-renderer": {
       "name": "@graviola/edb-linked-data-renderer",
-      "version": "7.0.5",
+      "version": "7.0.7",
       "dependencies": {
         "@graviola/edb-advanced-components": "workspace:*",
         "@graviola/edb-basic-components": "workspace:*",
@@ -1142,7 +1142,7 @@
     },
     "packages/form-renderer/linked-markdown-renderer": {
       "name": "@graviola/linked-markdown-renderer",
-      "version": "0.2.4",
+      "version": "0.2.6",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/edb-markdown-renderer": "workspace:*",
@@ -1289,7 +1289,7 @@
     },
     "packages/fulltext-search-core": {
       "name": "@graviola/fulltext-search-core",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -1367,7 +1367,7 @@
     },
     "packages/graviola-app-config": {
       "name": "@graviola/graviola-app-config",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "dependencies": {
         "@graviola/asset-renderer": "workspace:*",
         "@graviola/edb-advanced-components": "workspace:*",
@@ -1487,7 +1487,7 @@
     },
     "packages/indexeddb-store-provider": {
       "name": "@graviola/indexeddb-store-provider",
-      "version": "3.0.5",
+      "version": "3.0.7",
       "dependencies": {
         "@comunica/query-sparql-rdfjs": "^4.0.0",
         "@graviola/edb-core-utils": "workspace:*",
@@ -1607,7 +1607,7 @@
     },
     "packages/local-oxigraph-store-provider": {
       "name": "@graviola/local-oxigraph-store-provider",
-      "version": "7.0.5",
+      "version": "7.0.7",
       "dependencies": {
         "@graviola/async-oxigraph": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -1666,7 +1666,7 @@
     },
     "packages/meilisearch-sparql-store": {
       "name": "@graviola/meilisearch-sparql-store",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/fulltext-search-core": "workspace:*",
@@ -1708,7 +1708,7 @@
     },
     "packages/prisma-db-impl": {
       "name": "@graviola/prisma-db-impl",
-      "version": "1.7.8",
+      "version": "1.8.0",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/json-schema-prisma-utils": "workspace:*",
@@ -1814,7 +1814,7 @@
     },
     "packages/rest-store-provider": {
       "name": "@graviola/rest-store-provider",
-      "version": "1.4.10",
+      "version": "1.4.11",
       "dependencies": {
         "@graviola/edb-state-hooks": "workspace:*",
         "@graviola/rest-store-client": "workspace:*",
@@ -1837,14 +1837,17 @@
       "version": "0.3.2",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
+        "@graviola/json-schema-utils": "workspace:*",
         "@graviola/provenance-types": "workspace:*",
         "@graviola/store-core": "workspace:*",
+        "@graviola/typed-query-types": "workspace:*",
       },
       "devDependencies": {
         "@graviola/edb-tsconfig": "workspace:*",
         "@graviola/edb-tsup-config": "workspace:*",
         "@graviola/rest-store-client": "workspace:*",
         "@types/bun": "latest",
+        "@types/json-schema": "catalog:",
         "tsup": "^8.0.0",
         "typescript": "5.8.2",
       },
@@ -1923,7 +1926,7 @@
     },
     "packages/semantic-json-form": {
       "name": "@graviola/semantic-json-form",
-      "version": "1.6.10",
+      "version": "1.6.12",
       "dependencies": {
         "@graviola/edb-advanced-components": "workspace:*",
         "@graviola/edb-basic-components": "workspace:*",
@@ -1988,7 +1991,7 @@
     },
     "packages/semantic-views": {
       "name": "@graviola/semantic-views",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -2036,7 +2039,7 @@
     },
     "packages/sparql-db-impl": {
       "name": "@graviola/sparql-db-impl",
-      "version": "1.9.4",
+      "version": "1.10.1",
       "dependencies": {
         "@graviola/edb-core-types": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -2050,6 +2053,7 @@
         "@graviola/sparql-tools": "workspace:*",
         "@graviola/statement-meta": "workspace:*",
         "@graviola/store-core": "workspace:*",
+        "@graviola/typed-query-types": "workspace:*",
         "@rdfjs/data-model": "catalog:rdf",
         "@tpluscode/rdf-ns-builders": "^5",
         "@tpluscode/rdf-string": "^1.3.4",
@@ -2071,7 +2075,7 @@
     },
     "packages/sparql-schema": {
       "name": "@graviola/sparql-schema",
-      "version": "1.8.3",
+      "version": "1.9.1",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/edb-graph-traversal": "workspace:*",
@@ -2105,7 +2109,7 @@
     },
     "packages/sparql-store-provider": {
       "name": "@graviola/sparql-store-provider",
-      "version": "7.0.5",
+      "version": "7.0.7",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/meta-schema": "workspace:*",
@@ -2146,7 +2150,7 @@
     },
     "packages/state-hooks": {
       "name": "@graviola/edb-state-hooks",
-      "version": "1.8.5",
+      "version": "1.9.0",
       "dependencies": {
         "@graviola/edb-core-utils": "workspace:*",
         "@graviola/edb-data-mapping": "workspace:*",
@@ -2260,7 +2264,7 @@
     },
     "packages/table-components": {
       "name": "@graviola/edb-table-components",
-      "version": "2.3.0",
+      "version": "2.3.2",
       "dependencies": {
         "@graviola/edb-basic-components": "workspace:*",
         "@graviola/edb-core-types": "workspace:*",
@@ -2334,7 +2338,7 @@
     },
     "packages/table-renderer-jsonld": {
       "name": "@graviola/edb-table-renderer-jsonld",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "dependencies": {
         "@graviola/edb-basic-components": "workspace:*",
         "@graviola/edb-core-utils": "workspace:*",
@@ -2370,7 +2374,7 @@
     },
     "packages/table-renderer-sparql-select": {
       "name": "@graviola/edb-table-renderer-sparql-select",
-      "version": "0.1.11",
+      "version": "0.1.14",
       "dependencies": {
         "@graviola/edb-basic-components": "workspace:*",
         "@graviola/edb-core-types": "workspace:*",
@@ -2438,10 +2442,14 @@
     "packages/typed-query-types": {
       "name": "@graviola/typed-query-types",
       "version": "0.4.0",
+      "dependencies": {
+        "@graviola/json-schema-utils": "workspace:*",
+      },
       "devDependencies": {
         "@graviola/edb-tsconfig": "workspace:*",
         "@graviola/edb-tsup-config": "workspace:*",
         "@types/bun": "latest",
+        "@types/json-schema": "catalog:",
         "eslint-config-edb": "workspace:*",
         "expect-type": "^1.1.0",
         "tsup": "^8.0.0",
@@ -2488,7 +2496,7 @@
     },
     "packages/virtualized-components": {
       "name": "@graviola/edb-virtualized-components",
-      "version": "1.2.10",
+      "version": "1.3.0",
       "dependencies": {
         "@graviola/edb-detail-renderer-core": "workspace:*",
         "@graviola/edb-state-hooks": "workspace:*",
@@ -2510,7 +2518,7 @@
     },
     "packages/wikidata-utils": {
       "name": "@graviola/edb-wikidata-utils",
-      "version": "1.2.15",
+      "version": "1.2.17",
       "dependencies": {
         "@graviola/sparql-schema": "workspace:*",
         "@rdfjs/dataset": "^2.0.1",
@@ -2527,7 +2535,7 @@
     },
     "platform/mapping-proxy-server": {
       "name": "@graviola/mapping-proxy-server",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "dependencies": {
         "@graviola/asset-server": "workspace:*",
         "@graviola/data-acquisition": "workspace:*",
@@ -2556,7 +2564,7 @@
     },
     "platform/portal-app": {
       "name": "@graviola/portal-app",
-      "version": "0.1.4",
+      "version": "0.1.6",
       "dependencies": {
         "@ai-sdk/react": "^4",
         "@codemirror/autocomplete": "^6.20.3",
@@ -2662,7 +2670,7 @@
     },
     "platform/portal-preview-app": {
       "name": "@graviola/portal-preview-app",
-      "version": "0.1.4",
+      "version": "0.1.6",
       "dependencies": {
         "@ebay/nice-modal-react": "^1.2.13",
         "@emotion/react": "catalog:",
@@ -2706,7 +2714,7 @@
     },
     "platform/portal-preview-ui-components": {
       "name": "@graviola/portal-preview-ui-components",
-      "version": "0.1.4",
+      "version": "0.1.6",
       "dependencies": {
         "@graviola/edb-advanced-components": "workspace:*",
         "@graviola/edb-basic-components": "workspace:*",
@@ -7954,13 +7962,9 @@
 
     "@graviola/remote-query-implementations/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
-    "@graviola/rest-store-client/@types/bun": ["@types/bun@1.4.3", "", { "dependencies": { "bun-types": "1.4.3" } }, "sha512-N67Pqy8JXbAY/j0tNraS3V5mubGvc6rrrNDmDCtZLlFzccbUJPDb0tvgUBC5q4m8ybkP93Jcn1QB+RYQ6PvBhw=="],
-
     "@graviola/rest-store-client/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@graviola/rest-store-provider/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
-
-    "@graviola/rest-store-server/@types/bun": ["@types/bun@1.4.3", "", { "dependencies": { "bun-types": "1.4.3" } }, "sha512-N67Pqy8JXbAY/j0tNraS3V5mubGvc6rrrNDmDCtZLlFzccbUJPDb0tvgUBC5q4m8ybkP93Jcn1QB+RYQ6PvBhw=="],
 
     "@graviola/restfull-fetch-db-impl/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
@@ -9582,10 +9586,6 @@
 
     "@graviola/prisma-db-impl/@types/bun/bun-types": ["bun-types@1.4.2", "", { "dependencies": { "@types/node": "*" } }, "sha512-bxV1FgK7yBIzjRe5zBozIM4Bem11ZJcCXSrjWRG3YWLt8yFDePu4cLjpebO8OvPeIE9trbyPF4fuj3Cia4Fj3w=="],
 
-    "@graviola/rest-store-client/@types/bun/bun-types": ["bun-types@1.4.3", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-tinRJNGOmUN+tEAsn2y2e942n9JHRHR42iUYzDH75NmhJqVBokGSQkkfSFdNWwsANIdrK6ACH9t01M452YyTwg=="],
-
-    "@graviola/rest-store-server/@types/bun/bun-types": ["bun-types@1.4.3", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-tinRJNGOmUN+tEAsn2y2e942n9JHRHR42iUYzDH75NmhJqVBokGSQkkfSFdNWwsANIdrK6ACH9t01M452YyTwg=="],
-
     "@graviola/storybook/@storybook/react/@storybook/react-dom-shim": ["@storybook/react-dom-shim@10.3.4", "", { "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "storybook": "^10.3.4" } }, "sha512-VIm9YzreGubnOtQOZ6iqEfj6KncHvAkrCR/IilqnJq7DidPWuykrFszyajTASRMiY+p+TElOW+O1PGpv55qNGw=="],
 
     "@graviola/storybook/react-json-view-lite/react": ["react@18.3.1", "", { "dependencies": { "loose-envify": "^1.1.0" } }, "sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ=="],
@@ -10825,14 +10825,6 @@
     "@graviola/portal-server/@types/bun/bun-types/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
 
     "@graviola/prisma-db-impl/@types/bun/bun-types/@types/node": ["@types/node@24.12.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-GYDxsZi3ChgmckRT9HPU0WEhKLP08ev/Yfcq2AstjrDASOYCSXeyjDsHg4v5t4jOj7cyDX3vmprafKlWIG9MXQ=="],
-
-    "@graviola/rest-store-client/@types/bun/bun-types/@types/node": ["@types/node@24.12.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-GYDxsZi3ChgmckRT9HPU0WEhKLP08ev/Yfcq2AstjrDASOYCSXeyjDsHg4v5t4jOj7cyDX3vmprafKlWIG9MXQ=="],
-
-    "@graviola/rest-store-client/@types/bun/bun-types/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
-
-    "@graviola/rest-store-server/@types/bun/bun-types/@types/node": ["@types/node@24.12.0", "", { "dependencies": { "undici-types": "~7.16.0" } }, "sha512-GYDxsZi3ChgmckRT9HPU0WEhKLP08ev/Yfcq2AstjrDASOYCSXeyjDsHg4v5t4jOj7cyDX3vmprafKlWIG9MXQ=="],
-
-    "@graviola/rest-store-server/@types/bun/bun-types/undici-types": ["undici-types@7.16.0", "", {}, "sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw=="],
 
     "@joshwooding/vite-plugin-react-docgen-typescript/glob/minimatch/brace-expansion": ["brace-expansion@5.0.4", "", { "dependencies": { "balanced-match": "^4.0.2" } }, "sha512-h+DEnpVvxmfVefa4jFbCf5HdH5YMDXRsmKflpf1pILZWRFlTbJpxeU55nJl4Smt5HQaGzg1o6RHFPJaOqnmBDg=="],
 
