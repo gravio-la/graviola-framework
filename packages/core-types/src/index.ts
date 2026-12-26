@@ -353,14 +353,6 @@ export type PaginationMetadata = PaginationOptions & {
  * ```
  */
 
-/**
- * Validation mode for runtime filter validation
- * - 'throw': Throw an error if filter validation fails
- * - 'warn': Log a warning to console if filter validation fails
- * - 'ignore': Skip validation entirely (default)
- */
-export type FilterValidationMode = "throw" | "warn" | "ignore";
-
 // Re-export type-safe filter types from typed-filters module
 export type {
   StringFilterOperators,

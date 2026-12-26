@@ -1,19 +1,19 @@
 /**
  * Type-safe filter system for graph traversal and Store Filters capability.
  *
- * This module provides TypeScript types for building Prisma-style WHERE clauses
- * with full type safety and schema inference.
+ * Prisma-style WHERE / include / select patterns with schema-derived operators.
+ * Runtime parsing lives in {@link parseWhere}; these types are the compile-time
+ * mirror of that grammar.
  */
 
 import type { PaginationMetadata } from "./pagination";
 
 /**
  * String-specific filter operators
- * Available for properties of type string
  */
 export type StringFilterOperators = {
-  equals?: string;
-  not?: string;
+  equals?: string | null;
+  not?: string | null;
   in?: string[];
   notIn?: string[];
   contains?: string;
@@ -24,11 +24,10 @@ export type StringFilterOperators = {
 
 /**
  * Number-specific filter operators
- * Available for properties of type number
  */
 export type NumberFilterOperators = {
-  equals?: number;
-  not?: number;
+  equals?: number | null;
+  not?: number | null;
   in?: number[];
   notIn?: number[];
   lt?: number;
@@ -39,16 +38,14 @@ export type NumberFilterOperators = {
 
 /**
  * Boolean filter operators
- * Available for properties of type boolean
  */
 export type BooleanFilterOperators = {
-  equals?: boolean;
-  not?: boolean;
+  equals?: boolean | null;
+  not?: boolean | null;
 };
 
 /**
  * DateTime filter operators (for xsd:dateTime strings)
- * Available for Date types or dateTime format strings
  */
 export type DateTimeFilterOperators = {
   equals?: string | Date;
@@ -60,186 +57,114 @@ export type DateTimeFilterOperators = {
 };
 
 /**
- * Flavour-specific filter operators (future extensibility)
- * These are only available when the appropriate flavour is set
+ * @deprecated Geo filters are not implemented. Kept as an empty stub so
+ * existing re-exports from `@graviola/edb-core-types` keep compiling.
  */
 export type GeoFilterOperators = {
-  inCircle?: {
-    center: { lat: number; lon: number };
-    radius: number; // km
-  };
-  inBox?: {
-    north: number;
-    south: number;
-    east: number;
-    west: number;
-  };
+  inCircle?: never;
+  inBox?: never;
 };
 
 /**
- * Node reference type - represents a reference to a linked data entity by IRI
- * Can use full IRI, prefixed IRI, or default prefix
+ * Node reference — filter a relation by IRI.
  */
 export type NodeReference = {
   "@id": string;
 };
 
 /**
- * Relationship filter operators
- * Available for array properties that represent relationships to other entities
+ * Relationship filter operators (Prisma naming).
+ * - some: at least one related entity matches
+ * - every: all related entities match
+ * - none: no related entity matches
  *
- * Follows Prisma's naming conventions:
- * - some: At least one related entity matches the filter
- * - every: All related entities must match the filter
- * - none: No related entities match the filter
+ * A bare {@link TypedWhereInput} (without some/every/none) is sugar for `some`.
  */
 export type RelationshipFilterOperators<T> = {
-  // At least one related entity matches (default when using shorthand)
   some?: NodeReference | TypedWhereInput<T>;
-  // All specified entities must be present in the relationship
-  every?: NodeReference[] | TypedWhereInput<T>[];
-  // No related entities match the criteria
-  none?: NodeReference | NodeReference[] | TypedWhereInput<T>;
+  every?: NodeReference | TypedWhereInput<T>;
+  none?: NodeReference | TypedWhereInput<T>;
 };
 
 /**
- * Map TypeScript types to appropriate filter operators
- * This is the key to type-safe filtering - each type gets its own operators
+ * Map TypeScript types to appropriate filter operators.
  *
- * For union types (e.g., string | number), TypeScript's conditional types distribute
- * over the union, giving you all operators from all constituent types.
- *
- * Defaults to `any` for backward compatibility when T is `any`.
+ * For union types, conditional types distribute over the union.
+ * `any` degrades to a permissive shape so untyped call sites still compile.
  */
-export type FilterOperatorsForType<T> =
-  // Handle `any` type for backward compatibility
-  0 extends 1 & T
-    ? any
-    : // String type gets string operators
-      T extends string
-      ? string | StringFilterOperators
-      : // Number type gets number operators
-        T extends number
-        ? number | NumberFilterOperators
-        : // Boolean type gets boolean operators
-          T extends boolean
-          ? boolean | BooleanFilterOperators
-          : // Date type gets datetime operators
-            T extends Date
-            ? string | Date | DateTimeFilterOperators
-            : // Array types - check if it's a relationship array or primitive array
-              T extends Array<infer U>
-              ? // If array of objects with @id, it's a relationship - add relationship operators
-                U extends { "@id"?: string }
+export type FilterOperatorsForType<T> = 0 extends 1 & T
+  ? any
+  : T extends string
+    ? string | StringFilterOperators
+    : T extends number
+      ? number | NumberFilterOperators
+      : T extends boolean
+        ? boolean | BooleanFilterOperators
+        : T extends Date
+          ? string | Date | DateTimeFilterOperators
+          : T extends Array<infer U>
+            ? U extends { "@id"?: string }
+              ?
+                  | NodeReference
+                  | RelationshipFilterOperators<U>
+                  | TypedWhereInput<U>
+              : TypedWhereInput<U> | TypedWhereInput<U>[]
+            : T extends object
+              ? T extends { "@id"?: string }
                 ?
                     | NodeReference
-                    | RelationshipFilterOperators<U>
-                    | TypedWhereInput<U>
-                    | TypedWhereInput<U>[]
-                : // Otherwise it's a primitive array - recurse normally
-                    TypedWhereInput<U> | TypedWhereInput<U>[]
-              : // Object types - check if it's a single relationship or regular object
-                T extends object
-                ? // Single object with @id is a one-to-one relationship
-                  T extends { "@id"?: string }
-                  ? NodeReference | TypedWhereInput<T>
-                  : // Regular object - recurse into properties
-                    TypedWhereInput<T>
-                : // Fallback for truly unknown types - uses never to prevent invalid filters
-                  never;
+                    | TypedWhereInput<T>
+                    | RelationshipFilterOperators<T>
+                : TypedWhereInput<T>
+              : never;
 
 /**
- * Type-safe WHERE input that derives filter operators from type T
- * Similar to TypedIncludePattern but for filtering
+ * Type-safe WHERE input derived from entity shape T.
+ * `null` on an optional field means "property is absent".
  */
 export type TypedWhereInput<T> = {
-  [K in keyof T]?: FilterOperatorsForType<NonNullable<T[K]>>;
+  [K in keyof T]?:
+    | FilterOperatorsForType<NonNullable<T[K]>>
+    | (undefined extends T[K] ? null : never);
 } & {
-  // Logical operators at any level
   AND?: TypedWhereInput<T> | TypedWhereInput<T>[];
   OR?: TypedWhereInput<T> | TypedWhereInput<T>[];
   NOT?: TypedWhereInput<T> | TypedWhereInput<T>[];
 };
 
 /**
- * Flavour-aware WHERE input that adds flavour-specific operators
- *
- * @template T - The type to derive filter from
- * @template F - The SPARQL flavour ('default' | 'blazegraph' | 'oxigraph' | 'allegro')
+ * @deprecated Flavour-specific where extensions are store configuration, not
+ * per-call options. Use {@link TypedWhereInput}.
  */
 export type FlavourAwareWhereInput<
   T,
-  F extends "default" | "blazegraph" | "oxigraph" | "allegro" = "default",
-> = TypedWhereInput<T> &
-  (F extends "blazegraph"
-    ? {
-        // Blazegraph-specific: geo filters on string properties (coordinates)
-        [K in keyof T]?: T[K] extends string
-          ? FilterOperatorsForType<T[K]> | GeoFilterOperators
-          : FilterOperatorsForType<NonNullable<T[K]>>;
-      }
-    : {});
+  _F extends "default" | "blazegraph" | "oxigraph" | "allegro" = "default",
+> = TypedWhereInput<T>;
 
-/**
- * Type-safe select pattern for explicitly choosing fields
- * Defaults to `any` when no type parameter is provided for backward compatibility
- */
 export type TypedSelectPattern<T = any> = {
   [K in keyof T]?: boolean;
 };
 
-/**
- * Helper type to unwrap array types to their element types
- * For nested include patterns, we need to work with array elements
- */
 type UnwrapArray<T> = T extends Array<infer U> ? U : T;
 
-/**
- * Type-safe omit pattern for excluding fields
- * Matches OmitPattern from core-types - uses array of keys
- * Defaults to `any` when no type parameter is provided for backward compatibility
- */
 export type TypedOmitPattern<T = any> = Array<keyof T>;
 
-/**
- * Base filter pattern containing the core filtering operations
- * This is the fundamental pattern reused throughout the system for filtering and field selection
- *
- * @template T - The type to derive filter patterns from
- * @template F - The SPARQL flavour for flavour-specific operators
- */
-export type TypedFilterPattern<
-  T = any,
-  F extends "default" | "blazegraph" | "oxigraph" | "allegro" = "default",
-> = {
+export type TypedFilterPattern<T = any> = {
   select?: TypedSelectPattern<T>;
   include?: TypedIncludePattern<T>;
   omit?: TypedOmitPattern<T>;
-  where?: FlavourAwareWhereInput<T, F>;
+  where?: TypedWhereInput<T>;
 };
 
-/**
- * Nested filter options that combine pagination with the core filter pattern
- * Used within TypedIncludePattern for nested relationship filtering
- *
- * @template T - The element type (array types are already unwrapped)
- */
 export type NestedFilterOptions<T> = PaginationMetadata &
   Pick<TypedFilterPattern<T>, "select" | "include" | "omit" | "where"> & {
     /**
      * Cap how deep this include branch walks (relative to the parent depth).
-     * `0` = related entity as `@id` stub only; `1` = scalars of the related
-     * entity, no further named-entity expansion. Combined with the global
-     * query `maxRecursion` via `min`.
+     * `0` = related entity as `@id` stub only.
      */
     maxRecursion?: number;
   };
 
-/**
- * Type-safe include pattern with support for nested includes, pagination, and filtering
- * Fully recursive - matches the structure of IncludePattern from core-types
- * Defaults to `any` when no type parameter is provided for backward compatibility
- */
 export type TypedIncludePattern<T = any> = {
   [K in keyof T]?:
     | boolean
@@ -247,30 +172,65 @@ export type TypedIncludePattern<T = any> = {
 };
 
 /**
- * Type-safe graph traversal filter options
- * Extends the base filter pattern with additional configuration options
- * Defaults to `any` when no type parameter is provided for backward compatibility
+ * Type-safe graph traversal / filterMany options.
  *
- * @template T - The type to derive filter patterns from (typically z.infer<typeof schema>)
- * @template F - The SPARQL flavour for flavour-specific operators
+ * Per-call surface only. Store configuration (`flavour`, `walkerOptions`,
+ * `excludeJsonLdMetadata`, …) lives on the store / provider, not here.
  */
-export type TypedGraphTraversalFilterOptions<
-  T = any,
-  F extends "default" | "blazegraph" | "oxigraph" | "allegro" = "default",
-> = TypedFilterPattern<T, F> & {
-  /**
-   * When true, named-entity relations are walked without an explicit `include`.
-   * Defaults to **false** (Prisma-like: relations only when listed in `include`).
-   */
-  includeRelationsByDefault?: boolean;
-  defaultPaginationLimit?: number;
-  /**
-   * Whether to exclude JSON-LD metadata properties (starting with @)
-   * from schema preparation. Defaults to true.
-   */
-  excludeJsonLdMetadata?: boolean;
-  /**
-   * Runtime validation mode for filters
-   */
-  filterValidationMode?: "throw" | "warn" | "ignore";
-};
+export type TypedGraphTraversalFilterOptions<T = any> =
+  TypedFilterPattern<T> & {
+    /**
+     * When true, named-entity relations are walked without an explicit `include`.
+     * Defaults to **false** (Prisma-like).
+     */
+    includeRelationsByDefault?: boolean;
+    defaultPaginationLimit?: number;
+    /**
+     * @deprecated Store / walker configuration — prefer provider defaults.
+     * Still read by {@link buildTraversalSchema} for projection.
+     */
+    excludeJsonLdMetadata?: boolean;
+    /** Root-level take (alias of StoreDocumentsSearchOptions.limit). */
+    take?: number;
+    skip?: number;
+    orderBy?: PaginationMetadata["orderBy"];
+  };
+
+/**
+ * Canonical per-call query arguments for `filterMany` / `filterOne`.
+ * Unknown where keys throw {@link QueryParseError} at parse time.
+ */
+export type QueryArgs<T = any> = Pick<
+  TypedGraphTraversalFilterOptions<T>,
+  | "where"
+  | "select"
+  | "include"
+  | "omit"
+  | "take"
+  | "skip"
+  | "orderBy"
+  | "includeRelationsByDefault"
+>;
+
+type SelectKeys<S> =
+  S extends Record<string, boolean>
+    ? {
+        [K in keyof S]: S[K] extends true ? K : never;
+      }[keyof S]
+    : never;
+
+/**
+ * Narrow an entity type by a `select` map (keys set to `true`).
+ * `include` nesting is not modelled yet — included relations stay as on T.
+ */
+export type SelectedEntity<T, S> = [SelectKeys<S>] extends [never]
+  ? T
+  : Pick<T, Extract<SelectKeys<S>, keyof T>>;
+
+/**
+ * Result element type for `filterMany` / `filterOne` given query args.
+ */
+export type FilterResultOf<T, A extends { select?: unknown }> = SelectedEntity<
+  T,
+  A["select"]
+>;
