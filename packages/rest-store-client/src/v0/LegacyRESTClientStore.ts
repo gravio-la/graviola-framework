@@ -101,12 +101,7 @@ const hasUnsupportedTypedFilter = (
   options?: LegacyWireFindOptions<any>,
 ): boolean => {
   if (!options) return false;
-  if (
-    options.include ||
-    options.select ||
-    options.omit ||
-    options.walkerOptions
-  ) {
+  if (options.include || options.select || options.omit) {
     return true;
   }
   const w = options.where as Record<string, unknown> | undefined;

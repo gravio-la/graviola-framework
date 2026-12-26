@@ -5,6 +5,9 @@ import {
   type CapabilityName,
   type SchemaRegistry,
 } from "@graviola/store-core";
+import { parseWhere, QueryParseError } from "@graviola/typed-query-types";
+import { bringDefinitionToTop } from "@graviola/json-schema-utils";
+import type { JSONSchema7 } from "json-schema";
 
 import {
   commandCapability,
@@ -80,6 +83,13 @@ export type CreateStoreRestHandlerOptions<R extends SchemaRegistry> = {
   middleware?: HttpMiddleware[];
   interceptors?: CommandInterceptor<R>[];
   routes?: ExtensionRoute[];
+  /**
+   * When provided, `filterMany` / `filterOne` `where` clauses are parsed at
+   * the boundary. Invalid filters answer 400 with QueryParseError diagnostics.
+   */
+  getTypeSchema?: (typeName: string) => JSONSchema7 | undefined;
+  /** Full schema document used as `rootSchema` for `$ref` resolution. */
+  rootSchema?: JSONSchema7;
 };
 
 const composeMiddleware = (
@@ -421,6 +431,40 @@ export const createStoreRestHandler = <R extends SchemaRegistry>(
       cmd = await enrichCommandFromBody(cmd, req);
     }
 
+    if (
+      opts.getTypeSchema &&
+      (cmd.kind === "filterMany" || cmd.kind === "filterOne")
+    ) {
+      const where = (cmd.options as { where?: unknown } | undefined)?.where;
+      if (where != null) {
+        const typeSchema = opts.getTypeSchema(cmd.typeName);
+        if (typeSchema) {
+          try {
+            parseWhere(where, bringDefinitionToTop(typeSchema, cmd.typeName), {
+              typeName: cmd.typeName,
+              rootSchema: opts.rootSchema ?? typeSchema,
+            });
+          } catch (err) {
+            if (err instanceof QueryParseError) {
+              return jsonResponse(
+                {
+                  type: "https://graviola.dev/errors/query_parse_error",
+                  title: "Invalid filter",
+                  status: 400,
+                  code: err.code,
+                  path: err.path,
+                  detail: err.message,
+                  error: "query_parse_error",
+                },
+                400,
+              );
+            }
+            throw err;
+          }
+        }
+      }
+    }
+
     try {
       validateCommandIris(cmd);
     } catch (err) {
@@ -448,6 +492,20 @@ export const createStoreRestHandler = <R extends SchemaRegistry>(
       const result = await runCommand(cmd as StoreCommand<R>, ctx);
       return encodeCommandResult(cmd, result);
     } catch (err) {
+      if (err instanceof QueryParseError) {
+        return jsonResponse(
+          {
+            type: "https://graviola.dev/errors/query_parse_error",
+            title: "Invalid filter",
+            status: 400,
+            code: err.code,
+            path: err.path,
+            detail: err.message,
+            error: "query_parse_error",
+          },
+          400,
+        );
+      }
       if (err instanceof InvalidIriError) {
         return problemResponse(
           400,

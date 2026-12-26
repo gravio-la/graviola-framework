@@ -9,6 +9,13 @@ import type {
   StoreId,
   StoreListQuery,
 } from "@graviola/store-core";
+import {
+  evaluateFilter,
+  parseWhere,
+  QueryParseError,
+} from "@graviola/typed-query-types";
+import { bringDefinitionToTop } from "@graviola/json-schema-utils";
+import type { JSONSchema7 } from "json-schema";
 
 export type InMemoryEntity = Record<string, unknown> & {
   "@id": string;
@@ -21,6 +28,8 @@ export type InMemoryStoreOptions<R extends SchemaRegistry> = {
   storeId?: StoreId;
   identifies: Identifies;
   typeNames: (keyof R & string)[];
+  /** When set, `filterMany` uses schema-driven parseWhere + evaluateFilter. */
+  rootSchema?: JSONSchema7;
   capabilities?: Partial<
     Omit<CapabilityDescriptor, "identifies" | "profiles">
   > & {
@@ -80,7 +89,8 @@ const compareDocs = (
   return 0;
 };
 
-const matchesWhere = (
+/** Legacy equality-only matcher used when no schema is configured. */
+const matchesWhereShallow = (
   doc: InMemoryEntity,
   where: Record<string, unknown> | undefined,
 ): boolean => {
@@ -93,6 +103,22 @@ const matchesWhere = (
     if (doc[key] !== expected) return false;
   }
   return true;
+};
+
+const matchesWhere = (
+  doc: InMemoryEntity,
+  where: Record<string, unknown> | undefined,
+  typeName: string,
+  rootSchema?: JSONSchema7,
+): boolean => {
+  if (!where) return true;
+  if (!rootSchema) return matchesWhereShallow(doc, where);
+  const typeSchema = bringDefinitionToTop(rootSchema, typeName) as JSONSchema7;
+  const node = parseWhere(where, typeSchema, {
+    typeName,
+    rootSchema,
+  });
+  return evaluateFilter(doc, node);
 };
 
 /** Minimal in-memory Store for contract tests and local prototyping. */
@@ -109,6 +135,7 @@ export const createInMemoryStore = <R extends SchemaRegistry>(
     profiles: opts.capabilities?.profiles ?? defaultCapabilities.profiles,
     ...(opts.capabilities ?? defaultCapabilities),
   };
+  const rootSchema = opts.rootSchema;
 
   const storeId = (opts.storeId ?? `mem_${crypto.randomUUID()}`) as StoreId;
 
@@ -198,7 +225,12 @@ export const createInMemoryStore = <R extends SchemaRegistry>(
         docKey(typeName, d["@id"]).startsWith(`${typeName}::`),
       );
       rows = rows.filter((d) =>
-        matchesWhere(d, options?.where as Record<string, unknown> | undefined),
+        matchesWhere(
+          d,
+          options?.where as Record<string, unknown> | undefined,
+          typeName,
+          rootSchema,
+        ),
       );
       if (options?.searchString) {
         rows = rows.filter((d) => matchesSearch(d, options.searchString!));

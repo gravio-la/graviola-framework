@@ -39,12 +39,15 @@
   "dependencies": {
     "@graviola/edb-core-utils": "workspace:*",
     "@graviola/store-core": "workspace:*",
-    "@graviola/provenance-types": "workspace:*"
+    "@graviola/provenance-types": "workspace:*",
+    "@graviola/typed-query-types": "workspace:*",
+    "@graviola/json-schema-utils": "workspace:*"
   },
   "devDependencies": {
     "@graviola/edb-tsconfig": "workspace:*",
     "@graviola/edb-tsup-config": "workspace:*",
     "@graviola/rest-store-client": "workspace:*",
+    "@types/json-schema": "catalog:",
     "tsup": "^8.0.0",
     "typescript": "5.8.2",
     "@types/bun": "latest"
